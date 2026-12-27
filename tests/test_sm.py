@@ -2,6 +2,7 @@
 
   python -m unittest discover tests      (먼저 sm.py setup)
 """
+import itertools
 import json
 import re
 import os
@@ -126,6 +127,21 @@ class GameFolder(unittest.TestCase):
             self.assertEqual({s for (s, _), n in zip(teach, same) if n == max(same)}, {side}, traits)
         for n in range(len(things)):
             self.assertTrue((rp / f"textures/entity/is_card{n}.png").is_file())
+        # 빈 틀 채우기: "가장 적게" 문제의 블록 수가 정말 가장 적다(앞·옆에서 본 모양이 같은 모든 경우를 센다)
+        table = (bp / "scripts/shapes.ts").read_text(encoding="utf-8")
+        least = re.findall(r'shape: (\["\d{4}"(?:, "\d{4}"){3}\]), count: (\d+)', table)
+        self.assertEqual(len(least), len(re.findall(r"count: \d", table)))
+        for shape, count in least:
+            rows = [[int(n) for n in row] for row in json.loads(shape)]
+            front, side = [max(c) for c in zip(*rows)], [max(r) for r in rows]
+            cells = [(v, u) for v in range(4) for u in range(4) if rows[v][u]]
+            sums = []
+            for heights in itertools.product(*[range(1, min(side[v], front[u]) + 1) for v, u in cells]):
+                at = dict(zip(cells, heights))
+                if all(max((at.get((v, u), 0) for v in range(4))) == front[u] for u in range(4)) and \
+                        all(max((at.get((v, u), 0) for u in range(4))) == side[v] for v in range(4)):
+                    sums.append(sum(heights))
+            self.assertEqual(min(sums), int(count))
         # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]

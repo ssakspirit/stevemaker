@@ -9,3 +9,12 @@ const WORDS: Record<InputMode, string> = {
 };
 
 export const howToPress = (player: Player): string => WORDS[player.inputInfo.lastInputModeUsed] ?? "눌러요";
+
+const STACK: Record<InputMode, string> = {
+  [InputMode.Touch]: "톡 누르면 쌓기, 꾹 누르면 빼기",
+  [InputMode.KeyboardAndMouse]: "오른쪽 단추로 쌓기, 왼쪽 단추로 빼기",
+  [InputMode.Gamepad]: "LT 로 쌓기, RT 로 빼기",
+  [InputMode.MotionController]: "단추로 쌓고 빼기",
+};
+
+export const howToStack = (player: Player): string => STACK[player.inputInfo.lastInputModeUsed] ?? "눌러서 쌓기";

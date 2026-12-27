@@ -1,8 +1,9 @@
 // 교사 메뉴: /scriptevent __NS__:teacher   (이 명령은 운영자 권한이 있어야 쳐진다. 학생은 열 수 없다)
-import { system, world, type Player } from "@minecraft/server";
+import { system, world, type Player, type Vector3 } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason, ModalFormData, type FormResponse } from "@minecraft/server-ui";
 import { asPlayer, command, report } from "./core.js";
 import { boardCount, boardFront, boardReport, boardSummary, buildBoards, clearBoards, moveBoard } from "./boards.js";
+import { buildCubes, clearCubes, cubeCount, cubeFront, cubeReport, cubeSummary, moveCube } from "./cubes.js";
 import { goal, restartScore, score, setGoal } from "./fund.js";
 import { ahead } from "./place.js";
 import {
@@ -14,6 +15,7 @@ import { minutesAtStage, nextStage } from "./progress.js";
 import { QUIZ } from "./quiz.js";
 import { goalText, resetPlayer } from "./quest.js";
 import { clearRoads, isRecording, startRecording, stopRecording } from "./roads.js";
+import { PUZZLES } from "./shapes.js";
 import { SOUNDS, addZone, removeZone, type SoundKind } from "./sounds.js";
 import { nameOfTeam, setTeam, shareTeams, teamCount, teamName } from "./teams.js";
 import { buildShops, clearShops, restartShop, shopCount, shopFront, shopReport, shopSummary } from "./train.js";
@@ -75,7 +77,8 @@ function open(teacher: Player): Promise<void> {
       ["그만두기", () => open(teacher)],
     ])],
     [`학급 점수와 모둠 터\n${score()} / ${goal()}점 · 터 ${plotCount()}개`, () => plots(teacher)],
-    [`모둠 문제판\n${boardCount() ? `판 ${boardCount()}개 · 문제 ${PROBLEMS.length}개` : "아직 없음"}`, () => boards(teacher)],
+    [`모둠 문제판\n${boardCount() ? `판 ${boardCount()}개 · 문제 ${PROBLEMS.length}개` : "아직 없음"}`, () => stations(teacher, BOARDS)],
+    [`빈 틀 채우기\n${cubeCount() ? `쌓기틀 ${cubeCount()}개 · 문제 ${PUZZLES.length}개` : "아직 없음"}`, () => stations(teacher, CUBES)],
     [`모둠 대결\n${isMatching() ? "하는 중" : hasField() ? "대결장 있음" : "아직 없음"}`, () => contest(teacher)],
     [`로봇 가르치기\n${shopCount() ? `작업장 ${shopCount()}개` : "아직 없음"}`, () => shops(teacher)],
     ["배경 소리", () => sounds(teacher)],
@@ -115,52 +118,85 @@ const share = (teacher: Player): Choice => ["학생을 모둠에 골고루 나�
   return students(teacher);
 }];
 
-// 목표 점수: 낱말 벽이 있으면 학생마다 낱말 수만큼, 문제판이 있으면 판마다 문제 수만큼. 만든 뒤 교사에게 어떻게 정했는지 알린다.
+// 목표 점수: 낱말 벽이 있으면 학생마다 낱말 수만큼, 문제판과 쌓기틀이 있으면 하나마다 문제 수만큼. 만든 뒤 교사에게 어떻게 정했는지 알린다.
 function autoGoal(teacher: Player): string {
   const learners = Math.max(1, world.getAllPlayers().length - 1);
-  const wall = teacher.dimension.getEntities({ type: WALL }).length > 0 || boardCount() === 0;
+  const solve = boardCount() * PROBLEMS.length + cubeCount() * PUZZLES.length;
+  const wall = teacher.dimension.getEntities({ type: WALL }).length > 0 || solve === 0;
   const parts = [
     ...(wall ? [`학생 ${learners}명 × 낱말 ${WORD_COUNT}개`] : []),
     ...(boardCount() ? [`문제판 ${boardCount()}개 × 문제 ${PROBLEMS.length}개`] : []),
+    ...(cubeCount() ? [`쌓기틀 ${cubeCount()}개 × 문제 ${PUZZLES.length}개`] : []),
   ];
-  setGoal((wall ? learners * WORD_COUNT : 0) + boardCount() * PROBLEMS.length);
+  setGoal((wall ? learners * WORD_COUNT : 0) + solve);
   return `목표는 ${parts.join(" + ")} = ${goal()}점으로 정했다.`;
 }
 
-function boards(teacher: Player): Promise<void> {
-  const count = boardCount();
+// 모둠마다 하나씩 놓고 문제를 차례로 푸는 것(문제판, 쌓기 틀). 메뉴가 같아서 함께 쓴다.
+interface Station {
+  title: string;
+  what: string;                         // 글에 쓸 이름. 받침이 있어야 '을'이 맞다
+  intro: string;
+  count: () => number;
+  build: (teacher: Player, count: number) => string | undefined;
+  clear: () => boolean;
+  summary: (i: number) => string;
+  report: (i: number) => string;
+  front: (i: number) => Vector3 | undefined;
+  move: (i: number, to: "next" | "start") => boolean;
+}
+const BOARDS: Station = {
+  title: "모둠 문제판", what: "문제판", intro: "모둠마다 문제판을 하나씩 놓습니다. 보고 있는 쪽이 문제판의 위가 됩니다.",
+  count: boardCount, build: buildBoards, clear: clearBoards, summary: boardSummary, report: boardReport, front: boardFront, move: moveBoard,
+};
+const CUBES: Station = {
+  title: "빈 틀 채우기", what: "쌓기틀", intro: "모둠마다 가로세로 4칸짜리 틀을 하나씩 놓습니다. 위, 앞, 옆에서 본 모양과 부피를 보고 블록을 쌓아 채웁니다. 원래 땅은 치울 때 되돌립니다.",
+  count: cubeCount, build: buildCubes, clear: clearCubes, summary: cubeSummary, report: cubeReport, front: cubeFront, move: moveCube,
+};
+
+function stations(teacher: Player, s: Station): Promise<void> {
+  const count = s.count();
   if (count === 0) {
-    return menu(teacher, "모둠 문제판", "모둠마다 문제판을 하나씩 놓습니다. 보고 있는 쪽이 문제판의 위가 됩니다.", [
-      ["문제판 만들기", () => makeBoards(teacher)],
+    return menu(teacher, s.title, s.intro, [
+      [`${s.what} 만들기`, () => makeStations(teacher, s)],
       ["뒤로", () => open(teacher)],
     ]);
   }
-  return menu(teacher, "모둠 문제판", "모둠을 누르면 어느 문제에서 많이 틀렸는지 볼 수 있습니다.", [
-    ...Array.from({ length: count }, (_, i): Choice => [`${nameOfTeam(i)}\n${boardSummary(i)}`, () => board(teacher, i)]),
+  return menu(teacher, s.title, "모둠을 누르면 어느 문제에서 많이 틀렸는지 볼 수 있습니다.", [
+    ...Array.from({ length: count }, (_, i): Choice => [`${nameOfTeam(i)}\n${s.summary(i)}`, () => station(teacher, s, i)]),
     share(teacher),
     ["모두 첫 문제부터 다시", () => {
-      for (let i = 0; i < count; i++) moveBoard(i, "start");
-      return boards(teacher);
+      for (let i = 0; i < count; i++) s.move(i, "start");
+      return stations(teacher, s);
     }],
-    ["문제판 치우기", () => menu(teacher, "문제판 치우기", "푼 기록도 함께 사라집니다. 땅은 만들기 전 모습으로 돌아갑니다.", [
-      ["그만두기", () => boards(teacher)],
-      ["치우기", () => teacher.sendMessage(clearBoards() ? "문제판을 치우고 땅을 되돌렸다." : "§c문제판에서 너무 멀다. 가까이 가서 다시 한다.")],
+    [`${s.what} 치우기`, () => menu(teacher, `${s.what} 치우기`, "푼 기록도 함께 사라집니다. 땅은 만들기 전 모습으로 돌아갑니다.", [
+      ["그만두기", () => stations(teacher, s)],
+      ["치우기", () => teacher.sendMessage(s.clear() ? `${s.what}을 치우고 땅을 되돌렸다.` : `§c${s.what}에서 너무 멀다. 가까이 가서 다시 한다.`)],
     ])],
     ["뒤로", () => open(teacher)],
   ]);
 }
 
-function board(teacher: Player, i: number): Promise<void> {
+function station(teacher: Player, s: Station, i: number): Promise<void> {
   const move = (to: "next" | "start"): Action => () => {
-    if (!moveBoard(i, to)) teacher.sendMessage("§c로봇이 움직이는 중이다. 멈춘 뒤에 다시 한다.");
-    return board(teacher, i);
+    if (!s.move(i, to)) teacher.sendMessage("§c지금 움직이는 중이다. 잠시 뒤에 다시 한다.");
+    return station(teacher, s, i);
   };
-  return menu(teacher, `${nameOfTeam(i)} 문제판`, boardReport(i), [
-    ["여기로 가기", () => { const at = boardFront(i); if (at) teacher.teleport(at); }],
+  return menu(teacher, `${nameOfTeam(i)} ${s.what}`, s.report(i), [
+    ["여기로 가기", () => { const at = s.front(i); if (at) teacher.teleport(at); }],
     ["다음 문제로 넘기기", move("next")],
     ["첫 문제부터 다시", move("start")],
-    ["뒤로", () => boards(teacher)],
+    ["뒤로", () => stations(teacher, s)],
   ]);
+}
+
+async function makeStations(teacher: Player, s: Station): Promise<void> {
+  const answer = await show(teacher, new ModalFormData().title(`${s.what} 만들기`)
+    .slider("모둠 수", 1, 6, { defaultValue: teamCount() || 4 }));
+  const count = answer?.formValues?.[0];
+  if (typeof count !== "number") return;
+  const problem = s.build(teacher, count);
+  teacher.sendMessage(problem ? `§c${problem}.` : `§a${s.what} ${count}개를 만들었다. ${autoGoal(teacher)}`);
 }
 
 function shops(teacher: Player): Promise<void> {
@@ -246,18 +282,9 @@ function contest(teacher: Player): Promise<void> {
   ]);
 }
 
-async function makeBoards(teacher: Player): Promise<void> {
-  const answer = await show(teacher, new ModalFormData().title("문제판 만들기")
-    .slider("모둠 수", 1, 6, { defaultValue: plotCount() || 4 }));
-  const count = answer?.formValues?.[0];
-  if (typeof count !== "number") return;
-  const problem = buildBoards(teacher, count);
-  teacher.sendMessage(problem ? `§c${problem}.` : `§a문제판 ${count}개를 만들었다. ${autoGoal(teacher)}`);
-}
-
 async function makePlots(teacher: Player): Promise<void> {
   const answer = await show(teacher, new ModalFormData().title("모둠 터 만들기")
-    .slider("모둠 수", 1, 6, { defaultValue: boardCount() || 4 })
+    .slider("모둠 수", 1, 6, { defaultValue: teamCount() || 4 })
     .slider("한 변의 길이(칸)", 5, 13, { valueStep: 2, defaultValue: 9 }));
   const [count, inner] = answer?.formValues ?? [];
   if (typeof count !== "number" || typeof inner !== "number") return;

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.__NS___digit": {
+      "arrays": {
+        "textures": {
+          "Array.digits": [
+            "Texture.digit0",
+            "Texture.digit1",
+            "Texture.digit2",
+            "Texture.digit3",
+            "Texture.digit4"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.digits[query.property('__NS__:number')]"
+      ]
+    }
+  }
+}

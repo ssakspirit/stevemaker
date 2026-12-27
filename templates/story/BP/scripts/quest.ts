@@ -2,6 +2,7 @@
 import { system, world, type Entity, type Player, type Vector3 } from "@minecraft/server";
 import { asPlayer, command, reply, report } from "./core.js";
 import { boardGoal, boardTarget, boardText, ROBOT } from "./boards.js";
+import { cubeGoal, cubeTarget, cubeText } from "./cubes.js";
 import { isBusy } from "./dialogue.js";
 import { guideTo } from "./guide.js";
 import { GIFT, HANEUL, HANEUL_NAME } from "./haneul.js";
@@ -19,14 +20,14 @@ const RANGE = 64; // 이보다 멀면 안내하지 않는다
 const nearest = (player: Player, type: string): Entity | undefined =>
   player.dimension.getEntities({ type, location: player.location, maxDistance: RANGE, closest: 1 })[0];
 
-// 섬 탐험을 마치면 낱말 벽, 갯벌 이야기, 문제판, 로봇 가르치기, 모둠 터 차례로 이어진다. 세워 두지 않은 것은 건너뛴다.
+// 섬 탐험을 마치면 낱말 벽, 갯벌 이야기, 문제판, 쌓기틀, 로봇 가르치기, 모둠 터 차례로 이어진다. 세워 두지 않은 것은 건너뛴다.
 const wallFor = (player: Player): Entity | undefined => (carvedBy(player) >= WORD_COUNT ? undefined : nearest(player, WALL));
 const keeperFor = (player: Player): Entity | undefined => (choiceOf(player) ? undefined : nearest(player, KEEPER));
 
-const placeText = (player: Player): string | undefined => matchText() ?? boardText(player) ?? shopText(player);
+const placeText = (player: Player): string | undefined => matchText() ?? boardText(player) ?? cubeText(player) ?? shopText(player);
 
 export function goalText(player: Player): string | undefined {
-  const now = placeText(player); // 대결하는 동안과 문제판, 로봇 작업장 앞에서는 어느 단계든 그 글을 보인다
+  const now = placeText(player); // 대결하는 동안과 문제판, 쌓기틀, 로봇 작업장 앞에서는 어느 단계든 그 글을 보인다
   if (now) return now;
   switch (stageOf(player)) {
     case "meet": return `§6${HANEUL_NAME}에게 말 걸기`;
@@ -34,7 +35,7 @@ export function goalText(player: Player): string | undefined {
     case "back": return `§6${HANEUL_NAME}에게 돌아가기`;
     case "done":
       if (wallFor(player)) return `§6${WALL_NAME} 채우기 §f${carvedBy(player)} / ${WORD_COUNT}`;
-      return keeperFor(player) ? `§6${KEEPER_NAME}에게 말 걸기` : boardGoal(player) ?? shopGoal(player) ?? plotGoal(player);
+      return keeperFor(player) ? `§6${KEEPER_NAME}에게 말 걸기` : boardGoal(player) ?? cubeGoal(player) ?? shopGoal(player) ?? plotGoal(player);
   }
 }
 
@@ -44,7 +45,7 @@ function goalTarget(player: Player): Entity | undefined {
     case "meet":
     case "back": return nearest(player, HANEUL);
     case "signs": return unread(player, RANGE)[0];
-    case "done": return wallFor(player) ?? keeperFor(player) ?? boardTarget(player) ?? shopTarget(player) ?? plotTarget(player);
+    case "done": return wallFor(player) ?? keeperFor(player) ?? boardTarget(player) ?? cubeTarget(player) ?? shopTarget(player) ?? plotTarget(player);
   }
 }
 
