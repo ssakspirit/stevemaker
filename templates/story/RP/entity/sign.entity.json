@@ -1,0 +1,26 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:sign",
+      "materials": {
+        "default": "__NS___outline_base",
+        "outline": "__NS___outline"
+      },
+      "textures": {
+        "default": "textures/entity/__NS___sign",
+        "outline": "textures/entity/__NS___outline"
+      },
+      "geometry": {
+        "default": "geometry.__NS__.sign",
+        "outline": "geometry.__NS__.sign_outline"
+      },
+      "render_controllers": [
+        "controller.render.__NS___guide",
+        {
+          "controller.render.__NS___guide_outline": "query.property('__NS__:outline')"
+        }
+      ]
+    }
+  }
+}

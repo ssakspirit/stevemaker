@@ -12,5 +12,5 @@
     "allowJs": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["worlds/*/packs/BP/scripts/**/*.ts", "tools/types/*.d.ts"]
+  "include": ["templates/pack/BP/scripts/**/*.ts", "tools/types/*.d.ts"]
 }

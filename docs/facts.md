@@ -46,15 +46,15 @@
 - 이모지(🧩 👋 등)는 나오지 않는다. `← → ✓ ★ • ▶` 같은 기본 기호는 된다.
 - 채팅·타이틀은 배경이 어두워 이 제한과 무관하다.
 
-## Regolith (1.9.0, 2026-12-26 이 PC 에서 실행해 확인)
+## 게임 폴더 (2026-12-27 이 PC 에서 확인)
 
-- 필터의 `script` 는 프로젝트 폴더 밖(`../../tools/…`)을 가리켜도 된다.
-- 필터는 `.regolith/tmp` 에서 실행되고 거기에 `BP/ RP/ data/` 가 있다. 설정(`settings`)은 JSON 문자열로 첫 인자에 온다. `ROOT_DIR` 은 config.json 이 있는 폴더.
-- `export` 는 배열로 여러 대상을 줄 수 있다. `bpName` 은 식이라 `"project.name+' BP'"` 처럼 쓴다(띄어쓰기 가능).
-- 에듀: `"build": "education"`. 기본 경로는 `%APPDATA%\Minecraft Education Edition\…` 이고, 스토어 판은 `.env` 의 `COM_MOJANG_EDU` 로 알려 준다(슬래시 `/` 로 적어도 된다).
-- `packs.resourcePack` 을 빼면 BP 만 내보낸다.
-- 내보낼 폴더에 Regolith 가 만들지 않은 파일이 있으면 "Safety mechanism stopped Regolith…" 로 멈추고 아무것도 지우지 않는다.
-- 필터가 0 이 아닌 값으로 끝나면 내보내지 않는다(검증 오류 → 게임 폴더 그대로).
+- 에듀는 개발 팩과 월드가 같은 `com.mojang` 아래에 있다. 베드락은 개발 팩이 `Users/Shared`, 월드가 `Users/<계정 번호>` 아래에 있다.
+- 월드의 적용 목록은 `world_behavior_packs.json`·`world_resource_packs.json` 의 `[{"pack_id", "version"}]` 이다.
+- 한 월드에서 같은 UUID 의 팩이 개발 팩 폴더와 월드 안에 함께 있을 수 있고 버전도 다를 수 있다(빛누리 수업용: 개발 팩 1.1.7, 월드 안 1.1.1). 게임이 어느 쪽을 쓰는지는 아직 모른다.
+- 에듀 월드의 `db/` 에는 LevelDB 의 `LOCK` 파일이 없다(월드 103개 모두). 이 파일로 월드가 열려 있는지 판단할 수 없다.
+- 에듀 1.26.34 는 월드를 열고 있는 동안 `db/` 의 `.log` 와 `MANIFEST-*` 를 잠근다(읽기도 안 된다, 오류 32). `.ldb`·`CURRENT`·`level.dat`·적용 목록 json 은 잠그지 않는다. 게임이 켜져 있어도 닫힌 월드는 아무것도 잠기지 않는다 → 이것으로 열린 월드를 알아본다.
+- `sm.py new` 로 만든 팩을 `sm.py apply` 로 적용 목록에 적으면, 게임을 껐다 켠 뒤 월드에서 불러와진다(함수·스크립트 모두). 게임에서 따로 활성화하지 않아도 된다. 에듀 1.26.34 실측.
+- `scripts/` 에 `.ts` 원본이 함께 있어도 게임은 `.js` 를 문제없이 읽는다. 에듀 1.26.34 실측.
 
 ## TypeScript (7.1.2, 2026-12-27 이 PC 에서 실행해 확인)
 
@@ -72,11 +72,29 @@
 - 스킬 본문의 `${CLAUDE_PLUGIN_ROOT}`·`${CLAUDE_PLUGIN_DATA}` 는 불러올 때 실제 경로로 바뀐다. 구분자는 `/` 다.
 - `claude plugin marketplace add` 는 `file://` 주소를 받지 않는다.
 
+## 화면·연출 (에듀 1.26.34 게임 안 실측, 2026-12-27, smtest 시험 팩)
+
+실험 기능 없이 리소스 팩만으로 된다. 방식은 Village Square 월드에서 배웠다. `ui/`·`materials/` 를 고친 뒤에는 게임을 껐다 켜서 확인했다.
+
+| 사실 | 메모 |
+|---|---|
+| 윤곽 테두리: 몸 재질이 스텐실에 표시를 남기고, 부풀린 모형을 `InvertCulling` + `stencilFunc: NotEqual` 로 그리면 몸 바깥에만 선이 생긴다 | 스텐실 없이 그리면 코·턱·팔 안쪽에도 선이 생긴다 |
+| `player.setPropertyOverrideForEntity` + `client_sync` 속성으로 테두리를 켜고, `player.spawnParticle` 로 표시·길 안내를 보인다 | 한 사람에게만 보이는지는 여러 명으로 재 보지 않았다 |
+| 직접 만든 엔티티에 `"minecraft:npc": {"npc_data": {}}` 를 붙이면 `/dialogue open` 의 NPC 로 쓸 수 있다. 버튼의 `/scriptevent` 를 받아 다음 장면을 열면 창은 그대로 있고 글만 바뀐다 | 누른 사람은 `scriptEventReceive` 의 `initiator`. `ActionFormData` 는 버튼마다 창이 닫혔다 열려 핫바가 비친다 |
+| `ui/npc_interact_screen.json` 에서 `npc_screen` 의 `$screen_content` 를 바꾸면 대화창 모양과 위치가 바뀐다 | 그 월드의 모든 NPC 에 적용된다 |
+| 에듀의 왼쪽 아래 컨트롤 팁은 `setHudVisibility` 로 전부 숨겨도 남는다. `ui/hud_screen.json` 의 `left_helpers_edu` 에 `#hotbar_visible` 바인딩을 걸면 핫바와 함께 숨는다 | |
+| 목표 글(`setActionBar`), 구역에 들어가면 대화 열기, 플레이어별 진행 저장(`player.setDynamicProperty`)을 이어 붙인 이야기 한 편이 돈다 | 견본: `templates/story` |
+| `.geo.json` 상자 2개와 코드로 찍은 PNG 로 만든 표지판이 보인다 | |
+| `minecraft:npc` 가 붙은 엔티티는 `nameTag` 를 붙여도 머리 위에 "NPC" 로 보였다 | 생성 직후 이름이 덮이는 것으로 짐작. 다시 붙이는 처리를 넣었고 게임 확인 전 |
+
 ## 아직 확인하지 않은 것
 
 - Cowork 에서 플러그인의 스크립트가 이 PC 의 게임 폴더에 쓸 수 있는지.
-- stevemaker 로 내보낸 팩(`hello`)이 에듀·베드락 게임 안에서 실제로 불러와지는지. 파일이 개발 팩 폴더에 들어간 것까지만 확인했다.
-- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `ActionFormData`·`MessageFormData` 창, 구조물 배치)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
+- `sm.py sync` 로 복사한 팩이 베드락에서 불러와지는지.
+- `sm.py mcworld` 로 묶은 파일을 게임에서 가져올 수 있는지.
+- 개발 팩과 월드 안 사본의 버전이 다를 때 게임이 어느 쪽을 쓰는지.
+- 베드락이 월드를 열고 있을 때도 `db/` 의 파일이 잠기는지. 확인할 때까지 베드락 월드에서는 게임이 켜져 있으면 사용자에게 월드를 닫았는지 묻는다.
+- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `MessageFormData` 창, 구조물 배치, 카메라)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
 - `@minecraft/server` 2.5.0 이상과 `@minecraft/server-ui` 2.1.0 이상의 에듀 지원 여부.
 - `/function` 으로 부른 `scriptevent` 의 `sourceEntity` 가 그 플레이어로 오는지(아니면 답이 모두에게 간다).
 - 베드락에서 에듀 전용 기능(`/ability`, `/codebuilder`, 에이전트, 허용·거부·경계 블록 등)이 어떻게 되는지. 검증기는 베드락 공식 명령 목록에 없는 명령을 "참고"로만 알린다.

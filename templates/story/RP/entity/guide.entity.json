@@ -1,0 +1,37 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:guide",
+      "materials": {
+        "default": "__NS___outline_base",
+        "outline": "__NS___outline"
+      },
+      "textures": {
+        "default": "textures/entity/villager/librarian",
+        "outline": "textures/entity/__NS___outline"
+      },
+      "geometry": {
+        "default": "geometry.villager.v1.8",
+        "outline": "geometry.__NS__.villager_outline"
+      },
+      "scripts": {
+        "scale": "0.9375",
+        "animate": [
+          "general",
+          "look_at_target"
+        ]
+      },
+      "animations": {
+        "general": "animation.villager.general",
+        "look_at_target": "animation.common.look_at_target"
+      },
+      "render_controllers": [
+        "controller.render.__NS___guide",
+        {
+          "controller.render.__NS___guide_outline": "query.property('__NS__:outline')"
+        }
+      ]
+    }
+  }
+}

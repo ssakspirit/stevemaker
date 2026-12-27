@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """stevemaker — 마인크래프트 에듀케이션·베드락 공통 애드온을 만드는 도구.
 
-  sm.py doctor                 설치 상태(Regolith, TypeScript, 게임 폴더)와 작업 폴더 확인
-  sm.py setup                  TypeScript 와 타입 정의 받기(없거나 버전이 다를 때만. doctor 가 알려 준다)
-  sm.py new <id> [--title 제목] [--ns 이름공간] [--author 이름]
-  sm.py check <id>             검증과 타입 검사만(게임 폴더는 건드리지 않음)
-  sm.py check --bp <폴더> [--rp <폴더>]   worlds/ 밖의 팩 검증
-  sm.py run <id> [프로필]      검증 → 게임 개발 팩 폴더로 내보내기
-  sm.py watch <id> [프로필]    파일이 바뀔 때마다 run
-  sm.py pack <id>              dist/<id>-<버전>.mcaddon 만들기
-  sm.py import <id> --bp <폴더> [--rp <폴더>]   기존 팩을 worlds/ 로 가져오기
+작업 중인 월드 폴더에서 실행한다. 팩의 원본은 게임의 development_behavior_packs·development_resource_packs 에 있다.
 
-월드는 도구 옆이 아니라 작업 폴더의 worlds/ 에 둔다. 작업 폴더는 지금 폴더에서 위로 올라가며 worlds/<id>/config.json 이
-있는 곳을 찾고, 없으면 지금 폴더다. 명령 앞에 --workspace <폴더> 로 직접 정할 수 있다.
---data <폴더> 는 node_modules 를 둘 곳이다(플러그인으로 설치했을 때 쓴다. 없으면 도구가 있는 폴더).
+  sm.py world                  이 월드의 이름, 적용된 팩과 그 위치(월드 폴더가 아니면 월드 목록)
+  sm.py new <id> [--title 제목] [--ns 이름공간]   개발 팩 폴더에 새 팩 만들기
+  sm.py check [팩]             검증과 타입 검사만. 아무것도 고치지 않는다
+  sm.py build [팩]             검사하고 .ts 에서 게임이 읽는 .js 만들기
+  sm.py apply <팩>             이 월드에 팩 적용(월드를 닫은 상태에서)
+  sm.py backup [팩]            팩을 백업 폴더에 zip 으로 보관
+  sm.py sync <팩>              다른 에디션의 개발 팩 폴더로 복사(에듀 → 베드락)
+  sm.py pack <팩>              나눠 줄 .mcaddon
+  sm.py mcworld                팩까지 넣은 .mcworld(월드를 닫은 상태에서)
+  sm.py doctor                 설치 상태 확인
+  sm.py setup                  TypeScript 와 타입 정의 받기(없거나 버전이 다를 때만)
 
-프로필: default(설치된 에디션 모두) · edu · bedrock · pack
+[팩] 은 폴더 이름('바다 BP'), 앞부분('바다'), 폴더 경로 가운데 하나. 빼면 이 월드에 적용된 개발 팩 모두.
+월드는 지금 폴더에서 위로 올라가며 level.dat 로 찾는다. 명령 앞에 --world <이름이나 폴더> 로 정할 수도 있다.
+백업과 배포 파일은 사용자 폴더의 stevemaker/ 에 둔다(환경 변수 STEVEMAKER_HOME 으로 바꿀 수 있다).
 """
 import argparse
 import json
@@ -26,24 +28,25 @@ import subprocess
 import sys
 import uuid
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "templates" / "world"
+TEMPLATE = ROOT / "templates" / "pack"
+STORY = ROOT / "templates" / "story"   # 대화·목표·길 안내 견본. TEMPLATE 위에 겹쳐 쓴다
 sys.path.insert(0, str(ROOT / "tools"))
+import game  # noqa: E402
 import tsbuild  # noqa: E402
 import validate  # noqa: E402
 
-FILTERS = ("validate.py", "tsbuild.py", "stamp.py")
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-EDU_DEFAULT = Path(os.environ.get("APPDATA", "")) / "Minecraft Education Edition/games/com.mojang"
-EDU_STORE = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages/Microsoft.MinecraftEducationEdition_8wekyb3d8bbwe/LocalState/games/com.mojang"
-BEDROCK_DEFAULT = Path(os.environ.get("APPDATA", "")) / "Minecraft Bedrock/Users/Shared/games/com.mojang"
-
-
-# 작업 폴더. main() 이 정한다.
-WORKSPACE = Path.cwd()
-WORLDS = WORKSPACE / "worlds"
+HOME = Path(os.environ.get("STEVEMAKER_HOME") or Path.home() / "stevemaker")
+# .mcworld 에 넣는 것. 월드 폴더에는 작업 메모나 .git 도 있을 수 있어 게임이 쓰는 것만 고른다.
+WORLD_ENTRIES = {
+    "db", "level.dat", "level.dat_old", "levelname.txt", "world_icon.jpeg", "education.json", "texts", "structures",
+    "world_behavior_packs.json", "world_resource_packs.json", "world_behavior_pack_history.json",
+    "world_resource_pack_history.json", "photos", "photo_items", "photomanifest",
+}
 
 
 def die(msg):
@@ -51,151 +54,379 @@ def die(msg):
     sys.exit(1)
 
 
-# ---------------------------------------------------------------- 환경
-
-def find_regolith():
-    exe = shutil.which("regolith")
-    if exe:
-        return exe
-    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
-        if base and (Path(base) / "regolith" / "regolith.exe").is_file():
-            return str(Path(base) / "regolith" / "regolith.exe")
-    return None
+def now():
+    return f"{datetime.now():%Y%m%d-%H%M%S}"
 
 
-def edu_path():
-    """에듀 com.mojang. 스토어 판과 설치 판의 자리가 다르다."""
-    env = os.environ.get("COM_MOJANG_EDU")
-    for p in ([Path(env)] if env else []) + [EDU_DEFAULT, EDU_STORE]:
-        if p.is_dir():
-            return p
-    return None
+def safe_name(text):
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", text).strip(" .") or "world"
 
 
-def bedrock_path():
-    env = os.environ.get("COM_MOJANG")
-    for p in ([Path(env)] if env else []) + [BEDROCK_DEFAULT]:
-        if p.is_dir():
-            return p
-    return None
+# ---------------------------------------------------------------- 고르기
+
+def pick_world(a, needed=True):
+    if a.world:
+        path = Path(a.world)
+        if (path / "level.dat").is_file():
+            return game.World(path)
+        hits = [w for w in game.worlds() if a.world in (w.name, w.dir.name)]
+        if len(hits) > 1:
+            die(f"이름이 '{a.world}' 인 월드가 {len(hits)}개다. 폴더로 정한다:\n" + "\n".join(f"  {w.dir}" for w in hits))
+        if not hits:
+            die(f"월드를 찾지 못했다: {a.world}")
+        return hits[0]
+    world = game.world_here(Path.cwd())
+    if needed and not world:
+        die("여기는 월드 폴더가 아니다(level.dat 없음). 월드 폴더에서 실행하거나 --world 로 정한다")
+    return world
 
 
-def find_workspace(start):
-    """worlds/<id>/config.json 이 있는 가장 가까운 윗폴더. 없으면 시작한 폴더."""
-    start = Path(start).resolve()
-    for d in (start, *start.parents):
-        if any((d / "worlds").glob("*/config.json")):
-            return d
-    return start
+def find_pack(name, world):
+    path = Path(name)
+    if (path / "manifest.json").is_file():
+        path = path.resolve()
+        known = next((p for p in game.all_packs("BP", world) if p.dir.resolve() == path), None)
+        return known or game.Pack(path, "BP", "따로 둔 팩")
+    packs = game.all_packs("BP", world)
+    want = name.strip().lower()
+    hits = [p for p in packs if p.dir.name.lower() == want] or \
+           [p for p in packs if want in (game.short_name(p.dir.name), game.short_name(p.name))]
+    if not hits:
+        die(f"팩을 찾지 못했다: {name}\n있는 개발 팩: {', '.join(p.dir.name for p in game.dev_packs('BP')) or '(없음)'}")
+    first = hits[0]
+    rivals = [p for p in hits if p.uuid != first.uuid and p.place == first.place and p.edition is first.edition]
+    if rivals:
+        die(f"'{name}' 에 맞는 팩이 여럿이다: {', '.join(p.dir.name for p in [first, *rivals])}. 폴더 이름을 그대로 쓴다")
+    return first
 
 
-def refuse_installed_copy():
-    """설치된 플러그인 폴더 안에 월드를 만들면 업데이트할 때 잃는다."""
-    parts = [p.lower() for p in ROOT.parts]
-    installed = ("plugins", "cache") in zip(parts, parts[1:])
-    if installed and WORKSPACE.is_relative_to(ROOT):
-        die("여기는 설치된 플러그인 폴더라 업데이트하면 사라진다. 월드를 둘 폴더에서 실행하거나 --workspace 로 정한다")
+def applied_dev_packs(world):
+    applied = {uid for uid, _ in world.applied("BP")}
+    return [p for p in game.dev_packs("BP", world.edition.key if world.edition else None) if p.uuid in applied]
 
 
-def ensure_shims():
-    """월드의 config.json 이 부르는 필터(../../.stevemaker/*.py)를 지금 이 도구로 이어 준다.
-
-    도구의 자리는 PC 마다, 플러그인 버전마다 다르므로 config.json 에 적지 않고 명령을 실행할 때마다 새로 쓴다.
-    """
-    d = WORKSPACE / ".stevemaker"
-    d.mkdir(parents=True, exist_ok=True)
-    files = {".gitignore": "*\n"}
-    for name in FILTERS:
-        target = json.dumps(str(ROOT / "tools" / name))
-        files[name] = ("# sm.py 가 만든 파일. 고치지 않는다(실행할 때마다 덮어쓴다).\n"
-                       f"import runpy\nrunpy.run_path({target}, run_name=\"__main__\")\n")
-    for name, text in files.items():
-        f = d / name
-        if not f.is_file() or f.read_text(encoding="utf-8") != text:
-            f.write_text(text, encoding="utf-8")
+def pick_packs(a):
+    world = pick_world(a, needed=False)
+    if a.pack:
+        return [find_pack(a.pack, world)]
+    if not world:
+        die("팩 이름을 주거나 월드 폴더에서 실행한다")
+    packs = applied_dev_packs(world)
+    if not packs:
+        die(f"'{world.name}' 월드에 적용된 개발 팩이 없다. sm.py world 로 확인한다")
+    return packs
 
 
-def ensure_editor_config(wdir):
-    """편집기(VS Code)가 타입 정의를 찾게 한다. 이 저장소 안의 월드는 루트의 tsconfig.json 을 쓴다."""
-    if WORKSPACE == ROOT or not tsbuild.ts_files(pack_dirs(wdir)[0]):
+# ---------------------------------------------------------------- 검사와 만들기
+
+def examine(bp, emit, allow_errors=False):
+    """검증하고 타입을 검사한다. emit 이면 .js 도 만든다. 문제가 없으면 True."""
+    rp = game.partner_rp(bp)
+    print(f"■ {bp.dir.name}  ({bp.where}{', 짝 ' + rp.dir.name if rp else ', RP 없음'})")
+    rep = validate.validate(bp.dir, rp.dir if rp else None)
+    validate.print_report(rep)
+    if rep.count("오류") and not allow_errors:
+        if emit:
+            print("오류가 있어 .js 를 만들지 않았다.")
+        else:
+            tsbuild.report(bp.dir, emit=False)
+        return False
+    return not tsbuild.report(bp.dir, emit)
+
+
+def must_build(bp, allow_errors):
+    if not examine(bp, emit=True, allow_errors=allow_errors):
+        die("먼저 오류를 고친다" + ("" if allow_errors else "(검증 오류를 알고도 진행하려면 --allow-errors. 타입 오류는 넘길 수 없다)"))
+
+
+def cmd_check(a):
+    results = [examine(p, emit=False) for p in pick_packs(a)]
+    sys.exit(0 if all(results) else 1)
+
+
+def cmd_build(a):
+    results = [examine(p, emit=True) for p in pick_packs(a)]
+    sys.exit(0 if all(results) else 1)
+
+
+# ---------------------------------------------------------------- 월드
+
+def cmd_world(a):
+    world = pick_world(a, needed=False)
+    if not world:
+        print("여기는 월드 폴더가 아니다. 최근에 쓴 월드:")
+        for w in game.worlds()[:15]:
+            print(f"  {w.name}  [{w.edition.title if w.edition else '?'}]\n      {w.dir}")
         return
-    config = {
-        "extends": (ROOT / "tsconfig.json").as_posix(),
-        "compilerOptions": {"paths": {"@minecraft/*": [(tsbuild.modules_dir() / "@minecraft").as_posix() + "/*"]}},
-        "include": ["packs/BP/scripts/**/*.ts", (ROOT / "tools" / "types").as_posix() + "/*.d.ts"],
+    print(f"월드    {world.name}\n폴더    {world.dir}\n에디션  {world.edition.title if world.edition else '알 수 없음(게임 폴더 밖)'}")
+    if game.world_locked(world):
+        print("상태    게임에서 열려 있음")
+    for kind, title in (("BP", "행동 팩"), ("RP", "리소스 팩")):
+        applied = world.applied(kind)
+        print(f"\n적용된 {title} {len(applied)}개")
+        for uid, version in applied:
+            copies = world.copies(kind, uid)
+            if not copies:
+                print(f"  ? {uid}  적용 {game.version_text(version)} — 이 PC 에서 파일을 찾지 못함")
+                continue
+            print(f"  {copies[0].dir.name}  적용 {game.version_text(version)}")
+            for p in copies:
+                print(f"      {p.place} v{game.version_text(p.version)}  {p.dir}")
+            if len({game.digest(p.dir) for p in copies}) > 1:
+                print(f"      주의: 같은 팩이 {len(copies)}벌이고 내용이 서로 다르다. 고친 것이 게임에 안 보이면 이것부터 의심한다")
+        inside = game.packs_in(world.dir / game.KINDS[kind], kind, "월드 안")
+        for p in inside:
+            if p.uuid not in {uid for uid, _ in applied}:
+                print(f"  (적용 안 됨) {p.dir.name}  월드 안 v{game.version_text(p.version)}")
+
+
+def require_closed(world, confirmed):
+    if game.world_locked(world):
+        die(f"게임이 '{world.name}' 월드를 열고 있다. 월드에서 나온 뒤 다시 한다")
+    measured = world.edition and world.edition.key == "edu"  # 에듀는 파일 잠금으로 알 수 있다(game.world_locked)
+    if not measured and game.game_running() and not confirmed:
+        die(f"마인크래프트가 켜져 있다. '{world.name}' 월드가 열려 있지 않은지 사용자에게 확인하고 --closed 를 붙여 다시 한다")
+
+
+def cmd_apply(a):
+    world = pick_world(a)
+    bp = find_pack(a.pack, world)
+    if bp.edition and world.edition and bp.edition.key != world.edition.key:
+        source = bp
+        bp = next((p for p in game.dev_packs("BP", world.edition.key) if p.uuid == source.uuid), None)
+        if not bp or game.digest(bp.dir) != game.digest(source.dir):
+            die(f"원본은 {source.edition.title} 쪽에 있고 이 월드는 {world.edition.title} 월드다. 먼저 sm.py sync {a.pack} 로 최신본을 복사한다")
+    if tsbuild.ts_files(bp.dir) and tsbuild.stale(bp.dir)[0]:
+        die(f"아직 .js 로 만들지 않은 스크립트가 있다. 먼저 sm.py build {a.pack}")
+    require_closed(world, a.closed)
+    keep = HOME / "backups" / "_월드 설정" / f"{safe_name(world.name)} {now()}"
+    rp = game.partner_rp(bp)
+    for pack in [bp] + ([rp] if rp else []):
+        path = world.dir / game.WORLD_LISTS[pack.kind]
+        entries = []
+        if path.is_file():
+            entries = game.read_json(path)
+            if not isinstance(entries, list):
+                die(f"{path.name} 을 읽지 못했다. 고치지 않았다")
+            keep.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, keep / path.name)
+        mine = next((e for e in entries if str(e.get("pack_id", "")).lower() == pack.uuid), None)
+        if mine:
+            mine["version"] = pack.version
+        else:
+            entries.append({"pack_id": pack.uuid, "version": pack.version})
+        path.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"적용: {pack.dir.name} v{game.version_text(pack.version)} → {world.name}")
+        if len({game.digest(p.dir) for p in world.copies(pack.kind, pack.uuid)}) > 1:
+            print("주의: 내용이 다른 같은 팩이 또 있다. sm.py world 로 확인한다")
+    if keep.is_dir():
+        print(f"이전 적용 목록: {keep}")
+
+
+# ---------------------------------------------------------------- 새 팩
+
+def fill(text, values):
+    for key, val in values.items():
+        text = text.replace(key, val)
+    return text
+
+
+def cmd_new(a):
+    ns = a.ns or a.id
+    for what, value in (("id", a.id), ("이름공간", ns)):
+        if not ID_RE.match(value):
+            die(f"{what} 는 영문 소문자로 시작하고 소문자·숫자·_ 만 쓴다: {value}")
+    eds = game.editions()
+    if not eds:
+        die("이 PC 에서 에듀·베드락 폴더를 찾지 못했다(sm.py doctor)")
+    home = next((e for e in eds if e.key == a.edition), None) if a.edition else eds[0]
+    if not home:
+        die(f"이 PC 에 {a.edition} 이 없다")
+    targets = {"BP": home.dev("BP") / f"{a.id} BP", "RP": home.dev("RP") / f"{a.id} RP"}
+    for ed in eds:
+        for kind in targets:
+            if (ed.dev(kind) / f"{a.id} {kind}").exists():
+                die(f"같은 이름의 팩이 이미 있다: {ed.dev(kind) / f'{a.id} {kind}'}")
+    values = {
+        "__ID__": a.id, "__NS__": ns, "__TITLE__": a.title or a.id, "__AUTHOR__": a.author,
+        "__SERVER_VERSION__": validate.BASELINE["script_modules"]["@minecraft/server"]["max_verified"],
+        "__MIN_ENGINE__": json.dumps(validate.BASELINE["min_engine_version"]),
+        **{f"__UUID_{k}__": str(uuid.uuid4()) for k in ("BP", "BP_DATA", "BP_SCRIPT", "RP", "RP_MODULE")},
     }
-    (wdir / "tsconfig.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for kind, target in targets.items():
+        for layer in [TEMPLATE] + ([STORY] if a.story else []):
+            for src in (p for p in sorted((layer / kind).rglob("*")) if p.is_file()):
+                dst = target / fill(src.relative_to(layer / kind).as_posix(), values)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                data = src.read_bytes()
+                if src.suffix != ".png":
+                    data = fill(data.decode("utf-8").replace("\r\n", "\n"), values).encode("utf-8")
+                dst.write_bytes(data)
+        print(f"만듦: {target}")
+    ok = examine(find_pack(str(targets["BP"]), None), emit=True)
+    print(f"다음: {'sm.py apply ' + a.id if ok else 'sm.py setup 뒤 sm.py build ' + a.id}")
+    sys.exit(0 if ok else 1)
 
 
-def ensure_env(wdir):
-    """Regolith 가 에듀 폴더를 찾도록 worlds/<id>/.env 를 맞춘다(PC 마다 다르므로 git 에는 넣지 않는다)."""
-    edu = edu_path()
-    env_file = wdir / ".env"
-    if edu is None or edu == EDU_DEFAULT:
-        if env_file.exists():
-            env_file.unlink()
+# ---------------------------------------------------------------- 보관과 배포
+
+def read_state():
+    data = game.read_json(HOME / "state.json")
+    return data if isinstance(data, dict) else {}
+
+
+def write_state(state):
+    HOME.mkdir(parents=True, exist_ok=True)
+    (HOME / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def source_files(root):
+    """백업용: 원본과 메모까지 모두. 다시 받을 수 있는 것과 .git 만 뺀다."""
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root)
+        if path.is_file() and not {".git", "node_modules"} & set(rel.parts):
+            yield path, rel
+
+
+def backup(bp):
+    rp = game.partner_rp(bp)
+    packs = [bp] + ([rp] if rp else [])
+    mark = "".join(game.digest(p.dir, source_files(p.dir)) for p in packs)
+    state = read_state()
+    last = state.setdefault("backups", {}).get(str(bp.dir))
+    if last and last["digest"] == mark and Path(last["file"]).is_file():
+        print(f"바뀐 것이 없다. 마지막 백업: {last['file']}")
         return
-    want = f"COM_MOJANG_EDU={edu.as_posix()}\n"
-    if not env_file.exists() or env_file.read_text(encoding="utf-8") != want:
-        env_file.write_text(want, encoding="utf-8")
+    out = HOME / "backups" / safe_name(bp.dir.name) / f"{now()}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in packs:
+            for path, rel in source_files(p.dir):
+                z.write(path, f"{p.dir.parent.name}/{p.dir.name}/{rel.as_posix()}")
+    state["backups"][str(bp.dir)] = {"digest": mark, "file": str(out)}
+    write_state(state)
+    print(f"백업: {out}")
 
 
-def world_dir(wid):
-    wdir = WORLDS / wid
-    if not (wdir / "config.json").is_file():
-        have = sorted(p.name for p in WORLDS.iterdir() if (p / "config.json").is_file()) if WORLDS.is_dir() else []
-        die(f"{WORLDS / wid} 가 없다. 있는 월드: {', '.join(have) or '(없음)'}")
-    ensure_shims()
-    ensure_editor_config(wdir)
-    return wdir
+def cmd_backup(a):
+    for bp in pick_packs(a):
+        backup(bp)
 
 
-def pack_dirs(wdir):
-    packs = json.loads((wdir / "config.json").read_text(encoding="utf-8"))["packs"]
-    bp = wdir / packs["behaviorPack"]
-    rp = wdir / packs["resourcePack"] if packs.get("resourcePack") else None
-    return bp, rp
+def cmd_sync(a):
+    bp = find_pack(a.pack, pick_world(a, needed=False))
+    if bp.place != "개발 팩":
+        die(f"개발 팩 폴더에 있는 팩만 복사한다. 이 팩은 {bp.where} 에 있다: {bp.dir}")
+    other = next((e for e in game.editions() if e.key != bp.edition.key), None)
+    if not other:
+        die("이 PC 에 다른 에디션이 없다")
+    must_build(bp, a.allow_errors)
+    rp = game.partner_rp(bp)
+    jobs = [(p, other.dev(p.kind) / p.dir.name) for p in [bp] + ([rp] if rp else [])]
+    state = read_state()
+    synced = state.setdefault("synced", {})
+    # 먼저 모두 살핀 뒤에 복사한다. 우리가 넣은 그대로가 아니면 그쪽에서 고친 것일 수 있다.
+    for pack, target in jobs:
+        if target.exists() and any(target.iterdir()):
+            have = game.digest(target)
+            if have not in (synced.get(str(target)), game.digest(pack.dir)) and not a.force:
+                die(f"{other.title} 쪽 팩이 마지막으로 복사한 것과 다르다: {target}\n"
+                    "그쪽에서 고쳤거나 다른 방법으로 넣은 팩이다. 덮어써도 되는지 사용자에게 확인하고 --force 를 붙인다(백업한 뒤 덮어쓴다)")
+    if a.force and jobs[0][1].is_dir():
+        backup(game.Pack(jobs[0][1], "BP", "개발 팩", other))
+        state = read_state()
+        synced = state.setdefault("synced", {})
+    for pack, target in jobs:
+        files = list(game.shipped_files(pack.dir))
+        keep = {rel.as_posix() for _, rel in files}
+        if target.is_dir():
+            for path, rel in list(game.shipped_files(target)):
+                if rel.as_posix() not in keep:
+                    path.unlink()
+        for path, rel in files:
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target / rel)
+        synced[str(target)] = game.digest(target)
+        print(f"복사: {target}  (파일 {len(files)}개)")
+    write_state(state)
 
 
-def profiles_of(wdir):
-    return json.loads((wdir / "config.json").read_text(encoding="utf-8"))["regolith"]["profiles"]
+def cmd_pack(a):
+    bp = find_pack(a.pack, pick_world(a, needed=False))
+    must_build(bp, a.allow_errors)
+    rp = game.partner_rp(bp)
+    out = Path(a.out or HOME / "dist") / f"{game.short_name(bp.dir.name)}-{game.version_text(bp.version)}.mcaddon"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in [bp] + ([rp] if rp else []):
+            for path, rel in game.shipped_files(p.dir):
+                z.write(path, f"{p.dir.name}/{rel.as_posix()}")
+                count += 1
+    print(f"만듦: {out}  (파일 {count}개)")
 
 
-def regolith(wdir, *args):
-    exe = find_regolith()
-    if not exe:
-        die("Regolith 가 없다. 설치: winget install Bedrock-OSS.regolith")
-    ensure_env(wdir)
-    return subprocess.run([exe, *args], cwd=wdir).returncode
+def cmd_mcworld(a):
+    world = pick_world(a)
+    require_closed(world, a.closed)
+    for bp in applied_dev_packs(world):
+        must_build(bp, a.allow_errors)
+    out = Path(a.out or HOME / "dist") / f"{safe_name(world.name)} {now()}.mcworld"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    skipped = sorted(p.name for p in world.dir.iterdir() if p.name not in WORLD_ENTRIES | set(game.KINDS.values()))
+    lists = {}
+    embedded = {}  # (종류, 폴더 이름) → 팩
+    for kind in game.KINDS:
+        applied = world.applied(kind)
+        inside = {p.uuid: p for p in game.packs_in(world.dir / game.KINDS[kind], kind, "월드 안")}
+        for uid, version in applied:
+            copies = world.copies(kind, uid)
+            if copies:
+                inside[uid] = copies[0]  # 개발 팩이 있으면 그것이 최신이다
+                if version != copies[0].version:
+                    print(f"{copies[0].dir.name}: 적용 버전 {game.version_text(version)} → {game.version_text(copies[0].version)}")
+                version = copies[0].version
+            else:
+                print(f"주의: 적용된 팩을 이 PC 에서 찾지 못해 넣지 못했다: {uid}")
+            lists.setdefault(kind, []).append({"pack_id": uid, "version": version})
+        for p in inside.values():
+            name = p.dir.name
+            while (kind, name.lower()) in embedded:
+                name += "_"
+            embedded[(kind, name.lower())] = (name, p)
+    try:
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            replaced = {game.WORLD_LISTS[k] for k in lists}
+            for entry in sorted(WORLD_ENTRIES - replaced):
+                src = world.dir / entry
+                for path in ([src] if src.is_file() else sorted(p for p in src.rglob("*") if p.is_file())):
+                    z.write(path, path.relative_to(world.dir).as_posix())
+            for kind, entries in lists.items():
+                z.writestr(game.WORLD_LISTS[kind], json.dumps(entries, ensure_ascii=False, indent=2))
+            for (kind, _), (name, p) in embedded.items():
+                for path, rel in game.shipped_files(p.dir):
+                    z.write(path, f"{game.KINDS[kind]}/{name}/{rel.as_posix()}")
+                print(f"넣음: {name} v{game.version_text(p.version)}  ({p.where})")
+    except OSError as e:
+        out.unlink(missing_ok=True)
+        die(f"월드 파일을 읽지 못했다(게임이 열고 있을 수 있다): {e}")
+    if skipped:
+        print(f"뺀 것(게임이 쓰지 않는 파일): {', '.join(skipped)}")
+    photos = world.dir / "photos"
+    if photos.is_dir() and any(p.is_file() for p in photos.rglob("*")):
+        print("주의: 월드에 찍은 사진(photos)이 들어 있다. 공개로 나눠 줄 것이면 확인한다")
+    print(f"만듦: {out}  ({out.stat().st_size / 1_048_576:.1f}MB)")
 
 
-def pick_profile(wdir, asked):
-    profiles = profiles_of(wdir)
-    if asked:
-        if asked not in profiles:
-            die(f"프로필 '{asked}' 이 없다. 있는 프로필: {', '.join(profiles)}")
-        return asked
-    edu, bedrock = edu_path(), bedrock_path()
-    if edu and bedrock:
-        return "default"
-    if edu and "edu" in profiles:
-        print("베드락 폴더가 없어 에듀로만 내보낸다.")
-        return "edu"
-    if bedrock and "bedrock" in profiles:
-        print("에듀 폴더가 없어 베드락으로만 내보낸다.")
-        return "bedrock"
-    die("이 PC 에서 에듀·베드락의 com.mojang 폴더를 찾지 못했다(sm.py doctor)")
-
-
-# ---------------------------------------------------------------- 명령
+# ---------------------------------------------------------------- 준비
 
 def cmd_setup(_):
-    npm = shutil.which("npm")
-    if not npm:
-        die("Node.js 가 없다. 설치: winget install OpenJS.NodeJS.LTS (설치한 뒤 터미널을 새로 연다)")
     if not tsbuild.setup_problems(tsbuild.modules_dir()):
         print(f"이미 준비됨: {tsbuild.modules_dir()}")
         return
+    npm = shutil.which("npm")
+    if not npm:
+        die("Node.js 가 없다. 설치: winget install OpenJS.NodeJS.LTS (설치한 뒤 터미널을 새로 연다)")
     data = tsbuild.data_dir()
     data.mkdir(parents=True, exist_ok=True)
     if data.resolve() != ROOT:
@@ -209,233 +440,69 @@ def cmd_setup(_):
 
 
 def cmd_doctor(_):
-    print(f"도구       {ROOT}")
-    print(f"작업 폴더  {WORKSPACE}")
-    exe = find_regolith()
-    print(f"Regolith   {exe or '없음 — winget install Bedrock-OSS.regolith'}")
-    if exe:
-        out = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.strip()
-        print(f"           {out}")
-    print(f"에듀       {edu_path() or '찾지 못함'}")
-    print(f"베드락     {bedrock_path() or '찾지 못함'}")
+    print(f"도구       {ROOT}\n보관 폴더  {HOME}")
+    eds = {e.key: e for e in game.editions()}
+    for key, title in (("edu", "에듀  "), ("bedrock", "베드락")):
+        if key not in eds:
+            print(f"{title}     찾지 못함")
+            continue
+        names = [p.dir.name for p in game.packs_in(eds[key].dev("BP"), "BP", "개발 팩", eds[key])]
+        print(f"{title}     {eds[key].root}\n           개발 팩: {', '.join(names) or '(없음)'}")
     base = validate.BASELINE["script_modules"]["@minecraft/server"]
     print(f"기준선     @minecraft/server {base['max_verified']} — {base['근거']}")
-    node = shutil.which("node")
-    ts = tsbuild.installed_version("typescript")
-    if not node:
-        print("TypeScript Node.js 없음 — .ts 로 쓴 월드를 내보내려면 https://nodejs.org 에서 설치한 뒤 sm.py setup")
-    elif not ts:
-        print("TypeScript 설치 안 됨 — sm.py setup")
+    problems = tsbuild.setup_problems(tsbuild.modules_dir())
+    if not shutil.which("node"):
+        print("TypeScript Node.js 없음 — winget install OpenJS.NodeJS.LTS 뒤에 sm.py setup")
+    elif problems:
+        print(f"TypeScript sm.py setup 필요 — {'; '.join(problems)}")
     else:
-        print(f"TypeScript {ts}")
-        for name, mod in validate.BASELINE["script_modules"].items():
-            have = tsbuild.installed_version(name)
-            mark = "" if have == mod["max_verified"] else f"  ← 기준선 {mod['max_verified']} 과 다르다(sm.py setup)"
-            print(f"           타입 정의 {name} {have or '없음'}{mark}")
-    worlds = sorted(p.name for p in WORLDS.iterdir() if (p / "config.json").is_file()) if WORLDS.is_dir() else []
-    print(f"월드       {', '.join(worlds) or '(없음)'}")
-
-
-def fill(text, values):
-    for key, val in values.items():
-        text = text.replace(key, val)
-    return text
-
-
-def copy_template(dst, values, only_top=False):
-    for src in sorted(TEMPLATE.rglob("*")):
-        rel = src.relative_to(TEMPLATE)
-        if only_top and len(rel.parts) > 1:
-            continue
-        target = dst / fill(rel.as_posix(), values)
-        if src.is_dir():
-            if not only_top:
-                target.mkdir(parents=True, exist_ok=True)
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            text = src.read_bytes().decode("utf-8")
-        except UnicodeDecodeError:
-            shutil.copyfile(src, target)
-            continue
-        target.write_bytes(fill(text, values).encode("utf-8"))
-
-
-def template_values(wid, title, ns, author):
-    return {
-        "__ID__": wid,
-        "__NS__": ns,
-        "__TITLE__": title,
-        "__AUTHOR__": author,
-        "__SERVER_VERSION__": validate.BASELINE["script_modules"]["@minecraft/server"]["max_verified"],
-        "__MIN_ENGINE__": json.dumps(validate.BASELINE["min_engine_version"]),
-        "__UUID_BP__": str(uuid.uuid4()),
-        "__UUID_BP_DATA__": str(uuid.uuid4()),
-        "__UUID_BP_SCRIPT__": str(uuid.uuid4()),
-        "__UUID_RP__": str(uuid.uuid4()),
-        "__UUID_RP_MODULE__": str(uuid.uuid4()),
-    }
-
-
-def cmd_new(a):
-    if not ID_RE.match(a.id):
-        die("id 는 영문 소문자로 시작하고 소문자·숫자·_ 만 쓴다(폴더·팩 이름이 된다)")
-    ns = a.ns or a.id
-    if not ID_RE.match(ns):
-        die("이름공간도 영문 소문자·숫자·_ 만 쓴다")
-    refuse_installed_copy()
-    wdir = WORLDS / a.id
-    if wdir.exists():
-        die(f"{wdir} 가 이미 있다")
-    copy_template(wdir, template_values(a.id, a.title or a.id, ns, a.author))
-    print(f"만듦: {wdir}  (이름공간 {ns})")
-    bp, rp = pack_dirs(world_dir(a.id))
-    rep = validate.validate(bp, rp)
-    validate.print_report(rep)
-    tsbuild.report(bp, emit=False)
-    print(f"다음: sm.py run {a.id}")
-
-
-def cmd_check(a):
-    if a.bp:
-        bp, rp = Path(a.bp), (Path(a.rp) if a.rp else None)
-    elif a.id:
-        bp, rp = pack_dirs(world_dir(a.id))
-    else:
-        die("월드 id 나 --bp <폴더> 를 준다")
-    rep = validate.validate(bp, rp)
-    validate.print_report(rep)
-    types_failed = tsbuild.report(bp, emit=False)
-    sys.exit(1 if rep.count("오류") or (a.strict and rep.count("경고")) or types_failed else 0)
-
-
-def cmd_run(a):
-    wdir = world_dir(a.id)
-    sys.exit(regolith(wdir, "run", pick_profile(wdir, a.profile)))
-
-
-def cmd_watch(a):
-    wdir = world_dir(a.id)
-    sys.exit(regolith(wdir, "watch", pick_profile(wdir, a.profile)))
-
-
-def cmd_pack(a):
-    wdir = world_dir(a.id)
-    build = wdir / "build"
-    if build.exists():
-        shutil.rmtree(build)
-    code = regolith(wdir, "run", "pack")
-    if code:
-        sys.exit(code)
-    bp, _ = pack_dirs(wdir)
-    header = json.loads((bp / "manifest.json").read_bytes().decode("utf-8-sig"))["header"]
-    version = ".".join(str(n) for n in header["version"])
-    dist = WORKSPACE / "dist"
-    dist.mkdir(exist_ok=True)
-    out = dist / f"{a.id}-{version}.mcaddon"
-    count = 0
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for pack in sorted(p for p in build.iterdir() if (p / "manifest.json").is_file()):
-            for f in sorted(pack.rglob("*")):
-                if f.is_file():
-                    z.write(f, f.relative_to(build).as_posix())
-                    count += 1
-    print(f"만듦: {out}  (파일 {count}개)")
-
-
-def cmd_import(a):
-    if not ID_RE.match(a.id):
-        die("id 는 영문 소문자로 시작하고 소문자·숫자·_ 만 쓴다")
-    refuse_installed_copy()
-    src_bp = Path(a.bp)
-    src_rp = Path(a.rp) if a.rp else None
-    for p in (src_bp, src_rp):
-        if p and not (p / "manifest.json").is_file():
-            die(f"manifest.json 이 없는 폴더: {p}")
-    wdir = WORLDS / a.id
-    if wdir.exists():
-        die(f"{wdir} 가 이미 있다")
-    copy_template(wdir, template_values(a.id, a.id, a.id, a.author), only_top=True)
-    shutil.copytree(src_bp, wdir / "packs" / "BP")
-    if src_rp:
-        shutil.copytree(src_rp, wdir / "packs" / "RP")
-    (wdir / "packs" / "data").mkdir(parents=True, exist_ok=True)
-
-    # 게임 안 폴더 이름을 원래대로 두고, RP 가 없으면 설정에서 뺀다. 가져온 스크립트에는 빌드 표시 자리가 없으니 stamp 도 뺀다.
-    cfg_path = wdir / "config.json"
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    if not src_rp:
-        del cfg["packs"]["resourcePack"]
-    reg = cfg["regolith"]
-    reg["filterDefinitions"].pop("stamp", None)
-    for prof in reg["profiles"].values():
-        prof["filters"] = [f for f in prof["filters"] if f.get("filter") != "stamp"]
-        exports = prof["export"] if isinstance(prof["export"], list) else [prof["export"]]
-        for ex in exports:
-            ex["bpName"] = f"'{src_bp.name}'"
-            if src_rp:
-                ex["rpName"] = f"'{src_rp.name}'"
-            else:
-                ex.pop("rpName", None)
-    cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    print(f"가져옴: {wdir}  (원본은 그대로 둠)")
-    rep = validate.validate(*pack_dirs(world_dir(a.id)))
-    validate.print_report(rep)
-    print("주의: 이제부터 원본은 worlds/ 쪽이다. run 하면 게임 폴더의 같은 이름 팩을 덮어쓰려 하고,")
-    print("      Regolith 가 만든 폴더가 아니면 안전장치가 멈춘다(그 폴더를 직접 치우거나 이름을 바꾼 뒤 다시).")
+        print(f"TypeScript {tsbuild.installed_version('typescript')} 준비됨")
 
 
 def main():
-    global WORKSPACE, WORLDS
     if not sys.stdout.isatty():
         sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--workspace", help="worlds/ 가 있는(생길) 폴더")
+    ap.add_argument("--world", help="월드 이름이나 폴더")
     ap.add_argument("--data", help="node_modules 를 둘 폴더")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
-    sub.add_parser("setup").set_defaults(fn=cmd_setup)
-
-    p = sub.add_parser("new")
-    p.add_argument("id")
-    p.add_argument("--title")
-    p.add_argument("--ns")
-    p.add_argument("--author", default="stevecoding")
-    p.set_defaults(fn=cmd_new)
-
-    p = sub.add_parser("check")
-    p.add_argument("id", nargs="?")
-    p.add_argument("--bp")
-    p.add_argument("--rp")
-    p.add_argument("--strict", action="store_true", help="경고도 실패로 본다")
-    p.set_defaults(fn=cmd_check)
-
-    for name, fn in (("run", cmd_run), ("watch", cmd_watch)):
+    def command(name, fn, pack=None):
         p = sub.add_parser(name)
-        p.add_argument("id")
-        p.add_argument("profile", nargs="?")
         p.set_defaults(fn=fn)
+        if pack:
+            p.add_argument("pack", nargs=None if pack == "required" else "?")
+        return p
 
-    p = sub.add_parser("pack")
-    p.add_argument("id")
-    p.set_defaults(fn=cmd_pack)
-
-    p = sub.add_parser("import")
-    p.add_argument("id")
-    p.add_argument("--bp", required=True)
-    p.add_argument("--rp")
-    p.add_argument("--author", default="stevecoding")
-    p.set_defaults(fn=cmd_import)
+    command("doctor", cmd_doctor)
+    command("setup", cmd_setup)
+    command("world", cmd_world)
+    command("check", cmd_check, "optional")
+    command("build", cmd_build, "optional")
+    command("backup", cmd_backup, "optional")
+    new = command("new", cmd_new)
+    new.add_argument("id")
+    new.add_argument("--title")
+    new.add_argument("--ns")
+    new.add_argument("--story", action="store_true", help="대화창·목표 표시·길 안내·표지판이 든 견본으로 시작한다")
+    new.add_argument("--author", default="stevecoding")
+    new.add_argument("--edition", choices=["edu", "bedrock"], help="원본을 둘 에디션(기본: 에듀, 없으면 베드락)")
+    apply = command("apply", cmd_apply, "required")
+    sync = command("sync", cmd_sync, "required")
+    sync.add_argument("--force", action="store_true", help="그쪽에서 고친 팩도 백업한 뒤 덮어쓴다")
+    pack = command("pack", cmd_pack, "required")
+    mcworld = command("mcworld", cmd_mcworld)
+    for p in (apply, mcworld):
+        p.add_argument("--closed", action="store_true", help="월드를 닫은 것을 확인했다")
+    for p in (pack, mcworld):
+        p.add_argument("--out", help="결과를 둘 폴더")
+    for p in (sync, pack, mcworld):
+        p.add_argument("--allow-errors", action="store_true", help="검증 오류가 있어도 진행한다")
 
     a = ap.parse_args()
     if a.data:
-        os.environ["STEVEMAKER_DATA"] = str(Path(a.data).resolve())  # Regolith 가 부르는 필터에도 전해진다
-    if a.workspace and not Path(a.workspace).is_dir():
-        die(f"작업 폴더가 없다: {a.workspace}")
-    WORKSPACE = Path(a.workspace).resolve() if a.workspace else find_workspace(Path.cwd())
-    WORLDS = WORKSPACE / "worlds"
+        os.environ["STEVEMAKER_DATA"] = str(Path(a.data).resolve())
     a.fn(a)
 
 

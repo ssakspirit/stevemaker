@@ -1,0 +1,55 @@
+{
+  "format_version": "1.20.80",
+  "minecraft:npc_dialogue": {
+    "scenes": [
+      {
+        "scene_tag": "sign.jeju",
+        "npc_name": "제주도",
+        "text": "우리나라에서 가장 큰 섬이다.\n섬 가운데에 한라산이 솟아 있다.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed sign.jeju"
+        ],
+        "buttons": [
+          {
+            "name": "다 읽었어!",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "sign.ulleung",
+        "npc_name": "울릉도",
+        "text": "동쪽 바다에 있는 섬이다. 가장 높은 곳은 성인봉이다.\n겨울에 눈이 아주 많이 내린다.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed sign.ulleung"
+        ],
+        "buttons": [
+          {
+            "name": "다 읽었어!",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "sign.dokdo",
+        "npc_name": "독도",
+        "text": "우리나라에서 가장 동쪽에 있는 섬이다.\n큰 섬인 동도와 서도, 그리고 작은 바위섬 89개로 이루어져 있다.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed sign.dokdo"
+        ],
+        "buttons": [
+          {
+            "name": "다 읽었어!",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """stevemaker 검증기 — 팩을 게임에 넣기 전에 잡을 수 있는 문제를 잡는다.
 
-쓰는 법
-  Regolith 필터로:  작업 폴더에 BP/ RP/ 가 있다(인자 없음, 또는 설정 JSON 하나).
-  직접:             python validate.py --bp <BP 폴더> [--rp <RP 폴더>] [--strict]
+보통은 sm.py check 가 부른다. 직접:  python validate.py --bp <BP 폴더> [--rp <RP 폴더>] [--strict]
 
 결과는 세 단계다.
-  오류  게임에서 깨지거나 프로젝트 방침(stable 전용)을 어김 → 종료 코드 1, Regolith 가 내보내기를 멈춘다
+  오류  게임에서 깨지거나 프로젝트 방침(stable 전용)을 어김 → 종료 코드 1. sm.py 의 build·sync·pack 이 멈춘다
   경고  동작은 하지만 고치는 게 좋음
   참고  에듀·베드락 차이처럼 알고 있어야 할 것
 """
+import argparse
 import json
 import re
 import sys
@@ -222,7 +221,7 @@ def analyze_command(cmd, where, refs):
 
 def script_exists(target):
     """스크립트 파일이 있는가. 확장자를 빼고 써도 게임이 .js 를 찾아 주고(에듀 1.26.34 실측, docs/facts.md),
-    .ts 원본은 내보낼 때 같은 이름의 .js 가 된다(tools/tsbuild.py)."""
+    .ts 원본은 build 때 같은 이름의 .js 가 된다(tools/tsbuild.py)."""
     if target.is_file():
         return True
     if target.with_name(target.name + ".js").is_file() or target.with_name(target.name + ".ts").is_file():
@@ -303,7 +302,7 @@ def check_json_files(root, kind, rep):
     loaded = {}
     for path in sorted(root.rglob("*.json")):
         rel = path.relative_to(root).as_posix()
-        if rel == "manifest.json":
+        if rel == "manifest.json" or any(p.startswith(".") or p == "node_modules" for p in rel.split("/")):
             continue
         obj = load_json(path, rep, f"{kind}/{rel}")
         if obj is not None:
@@ -393,7 +392,8 @@ def check_scripts(bp, manifest, rep):
     declared = (manifest or {}).get("_declared", {})
     server_major = (version_tuple(declared.get("@minecraft/server", "")) or (0,))[0]
     import_re = re.compile(r"""(?:\bimport|\bexport)\s+(?:[^'"`;]*?\bfrom\s+)?["']([^"']+)["']""")
-    sources = [p for p in sdir.rglob("*") if p.suffix in (".js", ".ts") and not p.name.endswith(".d.ts")]
+    sources = [p for p in sdir.rglob("*") if p.suffix in (".js", ".ts") and not p.name.endswith(".d.ts")
+               and not (p.suffix == ".js" and p.with_suffix(".ts").is_file())]  # .ts 에서 만든 .js 는 원본만 본다
     for path in sorted(sources):
         where = f"BP/{path.relative_to(bp).as_posix()}"
         text = read_text(path, rep, where)
@@ -507,24 +507,16 @@ def print_report(rep, out=None):
 
 
 def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bp", required=True)
+    ap.add_argument("--rp")
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args(argv)
     if not sys.stdout.isatty():
-        sys.stdout.reconfigure(encoding="utf-8")  # Regolith 가 받아 적을 때 한글이 깨지지 않게
-    bp, rp, strict = Path("BP"), Path("RP"), False
-    args = list(argv)
-    while args:
-        a = args.pop(0)
-        if a == "--bp":
-            bp, rp = Path(args.pop(0)), None
-        elif a == "--rp":
-            rp = Path(args.pop(0))
-        elif a == "--strict":
-            strict = True
-        elif a.startswith("{"):
-            strict = bool(json.loads(a).get("strict"))
-    rep = validate(bp, rp)
+        sys.stdout.reconfigure(encoding="utf-8")
+    rep = validate(a.bp, a.rp)
     print_report(rep)
-    failed = rep.count("오류") or (strict and rep.count("경고"))
-    return 1 if failed else 0
+    return 1 if rep.count("오류") or (a.strict and rep.count("경고")) else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,172 @@
+"""가짜 게임 폴더에서 sm.py 를 실제로 실행해 본다. 진짜 게임 폴더는 건드리지 않는다.
+
+  python -m unittest discover tests      (먼저 sm.py setup)
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+SM = Path(__file__).resolve().parent.parent / "tools" / "sm.py"
+
+
+class GameFolder(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="sm 시험 ")
+        self.addCleanup(tmp.cleanup)
+        self.top = Path(tmp.name)
+        self.edu, self.bedrock, self.home = self.top / "edu", self.top / "bedrock", self.top / "home"
+        self.world = self.make_world(self.edu, "Ab1=", "바다 탐험")
+        self.bedrock.mkdir()
+        self.env = {**os.environ, "COM_MOJANG_EDU": str(self.edu), "COM_MOJANG": str(self.bedrock),
+                    "STEVEMAKER_HOME": str(self.home), "PYTHONUTF8": "1"}
+
+    def make_world(self, root, folder, name):
+        w = root / "minecraftWorlds" / folder
+        (w / "db").mkdir(parents=True)
+        (w / "db" / "000001.ldb").write_bytes(b"data")
+        (w / "level.dat").write_bytes(b"level")
+        (w / "levelname.txt").write_text(name, encoding="utf-8")
+        (w / "MEMO.md").write_text("작업 메모", encoding="utf-8")
+        return w
+
+    def sm(self, *args, ok=True, cwd=None):
+        run = subprocess.run([sys.executable, str(SM), *args], cwd=cwd or self.world, env=self.env,
+                             capture_output=True, text=True, encoding="utf-8")
+        out = run.stdout + run.stderr
+        self.assertEqual(run.returncode == 0, ok, out)
+        return out
+
+    def new(self):
+        self.sm("new", "sea", "--title", "바다", "--ns", "se")
+        self.bp = self.edu / "development_behavior_packs" / "sea BP"
+        self.rp = self.edu / "development_resource_packs" / "sea RP"
+
+    def names(self, path):
+        with zipfile.ZipFile(path) as z:
+            return set(z.namelist())
+
+    def test_new_apply_and_world(self):
+        self.new()
+        main = (self.bp / "scripts/main.js").read_text(encoding="utf-8")
+        self.assertTrue(main.startswith("// stevemaker 가 만든 파일"))
+        self.assertIn("v0.1.0 · ", (self.bp / "scripts/core.js").read_text(encoding="utf-8"))
+        self.assertEqual({p.name for p in self.world.iterdir()}, {"db", "level.dat", "levelname.txt", "MEMO.md"})
+        self.sm("apply", "sea")
+        self.sm("apply", "sea")  # 두 번 해도 한 번만 들어간다
+        uid = json.loads((self.bp / "manifest.json").read_text(encoding="utf-8"))["header"]["uuid"]
+        entries = json.loads((self.world / "world_behavior_packs.json").read_text(encoding="utf-8"))
+        self.assertEqual(entries, [{"pack_id": uid, "version": [0, 1, 0]}])
+        out = self.sm("world", cwd=self.world / "db")
+        self.assertIn("바다 탐험", out)
+        self.assertIn("sea BP", out)
+        self.assertIn("통과", self.sm("check"))
+        self.sm("new", "sea", ok=False)
+
+    def test_new_story(self):
+        self.sm("new", "isle", "--title", "섬", "--ns", "is", "--story")
+        bp = self.edu / "development_behavior_packs" / "isle BP"
+        rp = self.edu / "development_resource_packs" / "isle RP"
+        for path in [*bp.rglob("*"), *rp.rglob("*")]:
+            self.assertNotIn("__NS__", path.name)
+            if path.suffix == ".png":
+                self.assertTrue(path.read_bytes().startswith(b"\x89PNG"))
+            elif path.is_file():
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"__(NS|TITLE|ID)__|smtest", str(path))
+        # 스크립트가 여는 장면과 버튼이 가리키는 장면이 모두 있다
+        scenes = [s for f in (bp / "dialogue").glob("*.json")
+                  for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]
+        tags = {s["scene_tag"] for s in scenes} | {"end"}
+        for s in scenes:
+            self.assertEqual(s["on_close_commands"], [f"/scriptevent is:closed {s['scene_tag']}"])
+            for b in s["buttons"]:
+                self.assertIn(b["commands"][0].removeprefix("/scriptevent is:talk "), tags)
+        self.assertIn("오류 0 · 경고 0", self.sm("check", "isle"))
+
+    def test_build_stops_and_keeps_old_js(self):
+        self.new()
+        js = self.bp / "scripts/main.js"
+        before = js.read_bytes()
+        ts = self.bp / "scripts/main.ts"
+        good = ts.read_text(encoding="utf-8")
+        ts.write_text(good + "\nconst x: number = 'a';\n", encoding="utf-8")
+        self.assertIn("TS2322", self.sm("build", "sea", ok=False))
+        ts.write_text(good + "\nworld.afterEvents.chatSend;\n", encoding="utf-8")
+        self.assertIn("chatSend", self.sm("build", "sea", ok=False))
+        self.assertEqual(js.read_bytes(), before)
+        ts.write_text(good + "\nexport const depth: number = 7;\n", encoding="utf-8")
+        self.assertIn("반영되지 않은", self.sm("check", "sea"))
+        self.sm("apply", "sea", "--closed", ok=False)
+        self.sm("build", "sea")
+        self.assertIn("depth = 7", js.read_text(encoding="utf-8"))
+        # 사람이 쓴 .js 는 덮어쓰지 않는다
+        js.write_text("// 내가 쓴 것\n", encoding="utf-8")
+        self.assertIn("사람이 쓴", self.sm("build", "sea", ok=False))
+        self.assertEqual(js.read_text(encoding="utf-8"), "// 내가 쓴 것\n")
+
+    def test_sync_protects_other_edition(self):
+        self.new()
+        self.sm("sync", "sea")
+        target = self.bedrock / "development_behavior_packs" / "sea BP"
+        self.assertTrue((target / "scripts/main.js").is_file())
+        self.assertFalse(list(target.rglob("*.ts")))
+        func = self.bp / "functions/se/info.mcfunction"
+        func.rename(func.with_name("hello.mcfunction"))
+        self.sm("sync", "sea")
+        self.assertEqual([p.name for p in (target / "functions/se").iterdir()], ["hello.mcfunction"])
+        (target / "functions/se/hello.mcfunction").write_text("say 그쪽에서 고침\n", encoding="utf-8")
+        self.sm("sync", "sea", ok=False)
+        self.assertIn("그쪽에서", (target / "functions/se/hello.mcfunction").read_text(encoding="utf-8"))
+        self.sm("sync", "sea", "--force")
+        self.assertTrue(list((self.home / "backups").rglob("*.zip")))
+        # 베드락 월드에는 베드락 쪽 복사본을 적용한다. 복사본이 옛것이면 멈춘다
+        w = self.make_world(self.bedrock, "Zz=", "베드락 월드")
+        self.sm("apply", "sea", "--closed", cwd=w)
+        self.assertTrue((w / "world_behavior_packs.json").is_file())
+        func.with_name("hello.mcfunction").write_text("say 새 내용\n", encoding="utf-8")
+        self.sm("apply", "sea", "--closed", ok=False, cwd=w)
+
+    def test_pack_backup_mcworld(self):
+        self.new()
+        self.sm("apply", "sea", "--closed")
+        (self.bp / "CLAUDE.md").write_text("메모", encoding="utf-8")
+        self.sm("pack", "sea")
+        names = self.names(self.home / "dist/sea-0.1.0.mcaddon")
+        self.assertIn("sea BP/scripts/main.js", names)
+        self.assertIn("sea RP/manifest.json", names)
+        self.assertFalse([n for n in names if n.endswith((".ts", ".md"))])
+        self.sm("backup", "sea")
+        self.assertIn("바뀐 것이 없다", self.sm("backup"))
+        saved = self.names(next((self.home / "backups/sea BP").glob("*.zip")))
+        self.assertIn("development_behavior_packs/sea BP/scripts/main.ts", saved)
+        # 월드 안에 옛 사본이 있으면 개발 팩으로 바꿔 넣는다
+        old = self.world / "behavior_packs" / "옛 사본"
+        old.mkdir(parents=True)
+        (old / "manifest.json").write_bytes((self.bp / "manifest.json").read_bytes())
+        self.assertIn("서로 다르다", self.sm("world"))
+        self.sm("mcworld", "--closed")
+        names = self.names(next((self.home / "dist").glob("*.mcworld")))
+        self.assertLessEqual({"level.dat", "db/000001.ldb", "world_behavior_packs.json",
+                              "behavior_packs/sea BP/scripts/main.js", "resource_packs/sea RP/manifest.json"}, names)
+        self.assertFalse([n for n in names if "옛 사본" in n or n.endswith((".ts", ".md"))])
+
+    @unittest.skipUnless(os.name == "nt", "Windows 파일 잠금")
+    def test_open_world_is_left_alone(self):
+        self.new()
+        script = f"$f=[IO.File]::Open('{self.world / 'db' / '000001.ldb'}','Open','ReadWrite','Read'); 'ok'; [Console]::In.ReadLine()"
+        holder = subprocess.Popen(["powershell", "-NoProfile", "-Command", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        try:
+            holder.stdout.readline()
+            self.assertIn("열고 있다", self.sm("apply", "sea", "--closed", ok=False))
+            self.sm("mcworld", "--closed", ok=False)
+            self.assertFalse((self.world / "world_behavior_packs.json").exists())
+        finally:
+            holder.communicate(b"\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

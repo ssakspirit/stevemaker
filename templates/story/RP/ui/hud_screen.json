@@ -1,0 +1,14 @@
+// 에듀 왼쪽 아래의 컨트롤 팁은 화면 표시를 숨겨도 남는다. 핫바가 숨으면 같이 숨게 한다.
+{
+  "namespace": "hud",
+
+  "left_helpers_edu": {
+    "bindings": [
+      {
+        "binding_name": "#hotbar_visible",
+        "binding_name_override": "#visible",
+        "binding_type": "global"
+      }
+    ]
+  }
+}

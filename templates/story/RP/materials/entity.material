@@ -1,0 +1,31 @@
+{
+  "materials": {
+    "version": "1.0.0",
+    // 몸: 평소처럼 그리면서 그린 자리에 표시(2)를 남긴다.
+    "__NS___outline_base:entity_alphatest": {
+      "+states": [ "EnableStencilTest", "StencilWrite" ],
+      "frontFace": {
+        "stencilFunc": "Always",
+        "stencilFailOp": "Replace",
+        "stencilDepthFailOp": "Replace",
+        "stencilPassOp": "Replace"
+      },
+      "backFace": {
+        "stencilFunc": "Always",
+        "stencilFailOp": "Replace",
+        "stencilDepthFailOp": "Replace",
+        "stencilPassOp": "Replace"
+      },
+      "stencilRef": 2
+    },
+    // 테두리: 표시가 없는 곳, 곧 몸 바깥에만 그린다. Blending 은 몸보다 나중에 그려지게 한다.
+    "__NS___outline:entity_static": {
+      "+states": [ "InvertCulling", "EnableStencilTest", "DisableDepthWrite", "Blending" ],
+      "+defines": [ "USE_OVERLAY" ],
+      "-defines": [ "FANCY" ],
+      "frontFace": { "stencilFunc": "NotEqual" },
+      "backFace": { "stencilFunc": "NotEqual" },
+      "stencilRef": 2
+    }
+  }
+}

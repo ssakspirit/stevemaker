@@ -1,5 +1,5 @@
 {
-  "_설명": "에듀·베드락 공통 기준선. 검증기(validate.py)와 새 월드 뼈대(sm.py new)가 읽는다. 값을 바꿀 때는 근거(실측 날짜·버전)를 docs/facts.md 에 적는다.",
+  "_설명": "에듀·베드락 공통 기준선. 검증기(validate.py)와 새 팩 뼈대(sm.py new)가 읽는다. 값을 바꿀 때는 근거(실측 날짜·버전)를 docs/facts.md 에 적는다.",
 
   "min_engine_version": [1, 21, 0],
 

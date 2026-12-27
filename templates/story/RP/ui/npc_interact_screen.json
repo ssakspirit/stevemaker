@@ -1,0 +1,144 @@
+// NPC 대화창(학생이 보는 창)을 화면 아래 말상자로 바꾼다. 교사용 편집 창은 게임 기본 그대로다.
+{
+  "namespace": "npc_interact",
+
+  "npc_screen": {
+    "$screen_content": "npc_interact.__NS___contents"
+  },
+
+  "__NS___contents": {
+    "type": "panel",
+    "size": [ "100%", "100%" ],
+    "controls": [
+      {
+        "teacher@npc_interact.root_panel": {
+          "$child_control": "npc_interact.main_content",
+          "bindings": [
+            {
+              "binding_name": "#teacher_view_visible",
+              "binding_name_override": "#visible",
+              "binding_type": "global"
+            }
+          ]
+        }
+      },
+      {
+        "student@npc_interact.__NS___talk": {
+          "bindings": [
+            {
+              "binding_name": "#student_view_visible",
+              "binding_name_override": "#visible",
+              "binding_type": "global"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "__NS___talk": {
+    "type": "image",
+    "texture": "textures/ui/__NS___talk",
+    "size": [ "75%", 106 ],
+    "anchor_from": "bottom_middle",
+    "anchor_to": "bottom_middle",
+    "offset": [ 0, -20 ],
+    "layer": 1,
+    "controls": [
+      {
+        "lines": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [ "100% - 24px", "100%c" ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [ 12, 9 ],
+          "layer": 1,
+          "controls": [
+            {
+              "name": {
+                "type": "label",
+                "size": [ "100% - 40px", "default" ],
+                "text": "#title_text",
+                "color": [ 1.0, 0.84, 0.24 ],
+                "shadow": true,
+                "bindings": [
+                  { "binding_name": "#title_text", "binding_type": "global" }
+                ]
+              }
+            },
+            { "gap": { "type": "panel", "size": [ "100%", 5 ] } },
+            {
+              "words": {
+                "type": "label",
+                "size": [ "100%", "default" ],
+                "text": "#dialogtext",
+                "color": [ 1.0, 1.0, 1.0 ],
+                "shadow": true,
+                "bindings": [
+                  { "binding_name": "#dialogtext", "binding_type": "global" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "choices": {
+          "type": "panel",
+          "size": [ "100% - 20px", "100%c" ],
+          "anchor_from": "bottom_middle",
+          "anchor_to": "bottom_middle",
+          "offset": [ 0, -7 ],
+          "layer": 2,
+          "controls": [
+            { "buttons@npc_interact.student_buttons": {} }
+          ]
+        }
+      },
+      {
+        "immersive_reader_button@im_reader.reader_button": {
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [ -24, 5 ],
+          "size": [ 16, 16 ],
+          "$button_tts_name|default": "key.immersivereader",
+          "layer": 5,
+          "ignored": "($is_worldbuilder or not $education_edition)",
+          "bindings": [
+            { "binding_name": "#im_reader_button_visible", "binding_name_override": "#visible" }
+          ]
+        }
+      },
+      {
+        "close_student@npc_interact.__NS___close": {
+          "ignored": "$is_worldbuilder",
+          "$close_button_to_button_id": "button.exit_student"
+        }
+      },
+      {
+        "close_student_edit@npc_interact.__NS___close": {
+          "ignored": "(not $is_worldbuilder)",
+          "$close_button_to_button_id": "button.exit_student_edit"
+        }
+      }
+    ]
+  },
+
+  "__NS___close": {
+    "type": "panel",
+    "size": [ 21, 21 ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "layer": 5,
+    "controls": [
+      {
+        "button@npc_interact.x_close_button": {
+          "$close_button_offset": [ -2, 2 ],
+          "$close_button_default_texture": "textures/ui/close_button_default_light",
+          "$visibility_binding_name": "#student_view_visible"
+        }
+      }
+    ]
+  }
+}

@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""TypeScript 를 JavaScript 로 바꾼다. Regolith 필터이자 sm.py check 의 타입 검사.
+"""BP/scripts 의 TypeScript 를 검사하고, 같은 자리에 게임이 읽는 .js 를 만든다. sm.py 의 check(검사만)와 build 가 쓴다.
 
-  Regolith 필터로:  작업 폴더(.regolith/tmp)의 BP/scripts/**/*.ts 를 컴파일해 같은 자리에 .js 를 만들고 .ts 를 지운다.
-  직접:             python tsbuild.py --check <BP 폴더>   타입만 검사한다(파일을 만들지 않는다)
+.ts 가 없는 팩에서는 아무 일도 하지 않는다(JavaScript 로만 쓴 팩은 그대로 둔다).
+만든 .js 의 첫 줄에는 표시(MARK)가 있다. 표시가 없는 .js 는 사람이 쓴 것이므로 덮어쓰지 않는다.
+스크립트의 __SM_BUILD__ 는 '팩 버전 · 빌드 시각' 이 된다. 게임이 옛 스크립트를 붙들고 있는지 확인하기 위한 것이다.
 
-.ts 파일이 없는 팩에서는 아무 일도 하지 않으므로 JavaScript 로만 쓴 팩에도 그대로 둘 수 있다.
 타입 정의(@minecraft/server 등)와 tsc 는 node_modules 에 있다. 도구가 있는 폴더의 것이 package.json 과 맞으면 그것을 쓰고
 (Claude Code 는 플러그인을 설치할 때 받아 둔다), 아니면 데이터 폴더의 것을 쓴다(sm.py setup). 데이터 폴더는 환경 변수
 STEVEMAKER_DATA 로 받는다(sm.py --data). 플러그인 폴더는 업데이트 때 바뀌므로 따로 둔다.
-타입 오류가 하나라도 있으면 종료 코드 1 → Regolith 가 내보내기를 멈춘다.
 """
 import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MARK = "// stevemaker 가 만든 파일. 고치지 말 것 — 원본: "
+BUILD_TOKEN = "__SM_BUILD__"
 
 
 def data_dir():
@@ -39,6 +40,34 @@ def ts_files(bp):
     if not sdir.is_dir():
         return []
     return sorted(p for p in sdir.rglob("*.ts") if not p.name.endswith(".d.ts"))
+
+
+def is_generated(js):
+    try:
+        return js.read_bytes().decode("utf-8-sig", "replace").startswith(MARK)
+    except OSError:
+        return False
+
+
+def stale(bp):
+    """build 를 해야 게임에 반영되는 .ts 와, 원본이 없어진 .js."""
+    old = []
+    for ts in ts_files(bp):
+        js = ts.with_suffix(".js")
+        if not js.is_file() or js.stat().st_mtime < ts.stat().st_mtime:
+            old.append(ts)
+    orphans = [js for js in sorted((Path(bp) / "scripts").rglob("*.js"))
+               if is_generated(js) and not js.with_suffix(".ts").is_file()]
+    return old, orphans
+
+
+def build_stamp(bp):
+    try:
+        header = json.loads((bp / "manifest.json").read_bytes().decode("utf-8-sig"))["header"]
+        version = ".".join(str(n) for n in header["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        version = "?"
+    return f"v{version} · {datetime.now():%m-%d %H:%M}"
 
 
 def installed_version(module, modules=None):
@@ -88,6 +117,10 @@ def compile_ts(bp, emit):
     if problems:
         return 1, f"TypeScript 준비가 안 됐다({'; '.join(problems)}). sm.py setup 을 실행한다(Node.js 필요)."
     scripts = bp / "scripts"
+    handmade = [f.with_suffix(".js") for f in files if f.with_suffix(".js").is_file() and not is_generated(f.with_suffix(".js"))]
+    if handmade:
+        names = ", ".join(f.relative_to(bp).as_posix() for f in handmade)
+        return 1, f"사람이 쓴 .js 와 이름이 같은 .ts 가 있다: {names}. 내용을 .ts 로 옮긴 뒤 그 .js 를 지운다(덮어쓰지 않았다)."
     tmp = Path(tempfile.mkdtemp(prefix="sm-tsc-"))
     try:
         # 결과는 따로 받아서 옮긴다. outDir 을 원본 폴더로 주면 tsc 가 그 폴더를 통째로 검사에서 빼 버린다.
@@ -120,12 +153,14 @@ def compile_ts(bp, emit):
             names = ", ".join(f.relative_to(bp).as_posix() for f in missed)
             return 1, "\n".join(lines + [f"tsc 가 검사하지 않은 파일이 있다: {names}"])
         if run.returncode == 0 and emit:
-            for f in files:
-                rel = f.relative_to(scripts).with_suffix(".js")
-                if not (out_dir / rel).is_file():
-                    return 1, f"컴파일 결과가 없다: {rel.as_posix()}"
-                (scripts / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(out_dir / rel, scripts / rel)
+            rels = [f.relative_to(scripts) for f in files]
+            absent = [r.as_posix() for r in rels if not (out_dir / r.with_suffix(".js")).is_file()]
+            if absent:
+                return 1, f"컴파일 결과가 없다: {', '.join(absent)}"
+            stamp = build_stamp(bp)
+            for rel in rels:
+                js = (out_dir / rel.with_suffix(".js")).read_text(encoding="utf-8").replace(BUILD_TOKEN, stamp)
+                (scripts / rel.with_suffix(".js")).write_bytes(f"{MARK}{rel.name}\n{js}".encode("utf-8"))
         return run.returncode, "\n".join(lines)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -143,23 +178,11 @@ def report(bp, emit):
     if code:
         print(f"타입 검사: 실패 (.ts {len(files)}개)")
         return 1
-    print(f"타입 검사: 통과 (.ts {len(files)}개)" + (" → .js 로 컴파일" if emit else ""))
+    print(f"타입 검사: 통과 (.ts {len(files)}개)" + (" → .js 를 만듦" if emit else ""))
+    if not emit:
+        old, orphans = stale(bp)
+        if old:
+            print(f"참고  아직 게임에 반영되지 않은 .ts {len(old)}개 — sm.py build")
+        for js in orphans:
+            print(f"참고  원본 .ts 가 없는 .js: {js.relative_to(bp).as_posix()}")
     return 0
-
-
-def main(argv):
-    if not sys.stdout.isatty():
-        sys.stdout.reconfigure(encoding="utf-8")
-    if argv[:1] == ["--check"]:
-        return report(Path(argv[1]), emit=False)
-    bp = Path("BP")
-    files = ts_files(bp)
-    code = report(bp, emit=True)
-    if code == 0:
-        for f in files:
-            f.unlink()  # 임시 폴더의 사본이다. 원본(packs/)은 그대로다.
-    return code
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
