@@ -1,37 +1,45 @@
 // 교사 메뉴: /scriptevent __NS__:teacher   (이 명령은 운영자 권한이 있어야 쳐진다. 학생은 열 수 없다)
 import { system, world, type Player } from "@minecraft/server";
-import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { ActionFormData, FormCancelationReason, ModalFormData, type FormResponse } from "@minecraft/server-ui";
 import { asPlayer, command, report } from "./core.js";
+import { goal, restartScore, score, setGoal } from "./fund.js";
 import { ahead } from "./place.js";
+import { buildPlots, clearPlots, closePlots, openPlots, plotCount, setTeam, shareTeams, teamName } from "./plots.js";
 import { minutesAtStage, nextStage } from "./progress.js";
 import { goalText, resetPlayer } from "./quest.js";
 import { clearRoads, isRecording, startRecording, stopRecording } from "./roads.js";
 import { SOUNDS, addZone, removeZone, type SoundKind } from "./sounds.js";
 import { FUTURE_NAMES, choiceOf } from "./tidal.js";
+import { WORD_COUNT, carvedBy } from "./words.js";
 
 type Action = () => void | Promise<void>;
 type Choice = [label: string, run: Action];
 
-// 단추 목록 창 하나. 채팅창이 아직 닫히는 중이면 잠깐 기다렸다가 다시 연다.
+// 창 하나를 띄운다. 채팅창이 아직 닫히는 중이면 잠깐 기다렸다가 다시 연다.
+async function show<T extends FormResponse>(teacher: Player, form: { show(player: Player): Promise<T> }): Promise<T | undefined> {
+  for (let tries = 0; tries < 40 && teacher.isValid; tries++) {
+    const answer = await form.show(teacher);
+    if (answer.cancelationReason !== FormCancelationReason.UserBusy) return answer;
+    await system.waitTicks(5);
+  }
+  return undefined;
+}
+
+// 단추 목록 창
 async function menu(teacher: Player, title: string, body: string, choices: Choice[]): Promise<void> {
   const form = new ActionFormData().title(title).body(body);
   for (const [label] of choices) form.button(label);
-  for (let tries = 0; tries < 40 && teacher.isValid; tries++) {
-    const answer = await form.show(teacher);
-    if (answer.cancelationReason === FormCancelationReason.UserBusy) {
-      await system.waitTicks(5);
-      continue;
-    }
-    if (answer.selection !== undefined) await choices[answer.selection]?.[1]();
-    return;
-  }
+  const answer = await show(teacher, form);
+  if (answer?.selection !== undefined) await choices[answer.selection]?.[1]();
 }
 
 function summary(player: Player): string {
   const goal = goalText(player);
   const choice = choiceOf(player);
   return (goal ? `${goal.replace(/§./g, "")} · ${minutesAtStage(player)}분째` : "모두 마침")
-    + (choice ? ` · 갯벌 ${FUTURE_NAMES[choice]}` : "");
+    + (choice ? ` · 갯벌 ${FUTURE_NAMES[choice]}` : "")
+    + (carvedBy(player) ? ` · 낱말 ${carvedBy(player)}/${WORD_COUNT}` : "")
+    + (teamName(player) ? ` · ${teamName(player)}` : "");
 }
 
 function call(teacher: Player, players: Player[]): void {
@@ -58,8 +66,53 @@ function open(teacher: Player): Promise<void> {
       ["지우기", () => { clearRoads(teacher); teacher.sendMessage("찍은 길을 모두 지웠다."); }],
       ["그만두기", () => open(teacher)],
     ])],
+    [`학급 점수와 모둠 터\n${score()} / ${goal()}점 · 터 ${plotCount()}개`, () => plots(teacher)],
     ["배경 소리", () => sounds(teacher)],
   ]);
+}
+
+function plots(teacher: Player): Promise<void> {
+  const count = plotCount();
+  const say = (text: string): void => teacher.sendMessage(text);
+  const body = `학급 점수 ${score()} / ${goal()}점. 낱말 하나를 새길 때마다 1점이고, 목표에 닿으면 모둠 터가 저절로 열립니다.`;
+  return menu(teacher, "학급 점수와 모둠 터", body, [
+    ["목표 점수 바꾸기", async () => {
+      const answer = await show(teacher, new ModalFormData().title("목표 점수")
+        .slider("몇 점이 되면 모둠 터를 열까요?", 1, 120, { defaultValue: Math.min(120, goal()) }));
+      const value = answer?.formValues?.[0];
+      if (typeof value === "number") setGoal(value);
+      return plots(teacher);
+    }],
+    ["점수 0점부터 다시", () => { restartScore(); return plots(teacher); }],
+    ...(count === 0 ? [
+      ["모둠 터 만들기", () => makePlots(teacher)] satisfies Choice,
+    ] : [
+      ["모둠 터 모두 열기", () => openPlots()] satisfies Choice,
+      ["모둠 터 모두 닫기", () => { closePlots(); say("짓는 중이던 터를 모두 닫았다. 다 지은 터는 그대로다."); }] satisfies Choice,
+      ["학생을 모둠에 골고루 나누기", () => {
+        shareTeams(world.getAllPlayers().filter((p) => p.id !== teacher.id));
+        return students(teacher);
+      }] satisfies Choice,
+      ["모둠 터 치우기", () => menu(teacher, "모둠 터 치우기", "§c학생들이 지은 작품도 함께 사라집니다.§r 땅은 만들기 전 모습으로 돌아갑니다. 되돌릴 수 없습니다.", [
+        ["그만두기", () => plots(teacher)],
+        ["작품까지 모두 치우기", () => say(clearPlots() ? "모둠 터를 치우고 땅을 되돌렸다." : "§c터에서 너무 멀다. 가까이 가서 다시 한다.")],
+      ])] satisfies Choice,
+    ]),
+    ["뒤로", () => open(teacher)],
+  ]);
+}
+
+async function makePlots(teacher: Player): Promise<void> {
+  const answer = await show(teacher, new ModalFormData().title("모둠 터 만들기")
+    .slider("모둠 수", 1, 6, { defaultValue: 4 })
+    .slider("한 변의 길이(칸)", 5, 13, { valueStep: 2, defaultValue: 9 }));
+  const [count, inner] = answer?.formValues ?? [];
+  if (typeof count !== "number" || typeof inner !== "number") return;
+  if (!buildPlots(teacher, count, inner)) return teacher.sendMessage("§c앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다.");
+  const learners = Math.max(1, world.getAllPlayers().length - 1);
+  setGoal(learners * WORD_COUNT);
+  teacher.sendMessage(`§a모둠 터 ${count}개를 만들었다. 목표는 학생 ${learners}명 × 낱말 ${WORD_COUNT}개 = ${goal()}점으로 정했다.`);
+  if (score() >= goal()) openPlots();
 }
 
 function students(teacher: Player): Promise<void> {
@@ -83,6 +136,8 @@ function student(teacher: Player, player: Player): Promise<void> | void {
     })],
     ["내 앞으로 부르기", gone(() => call(teacher, [player]))],
     ["이 학생에게 가기", gone(() => { teacher.teleport(ahead(player, 2), { dimension: player.dimension, facingLocation: player.getHeadLocation() }); })],
+    ...(plotCount() ? [["모둠 바꾸기", gone(() => menu(teacher, player.name, "어느 모둠으로 옮길까요?",
+      Array.from({ length: plotCount() }, (_, i): Choice => [`${i + 1}모둠`, () => { setTeam(player, i); return students(teacher); }])))] satisfies Choice] : []),
     ["처음부터 다시 하게 하기", gone(() => { resetPlayer(player); return students(teacher); })],
     ["뒤로", () => students(teacher)],
   ]);

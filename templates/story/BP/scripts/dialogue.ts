@@ -50,6 +50,12 @@ export function dialogue<Id extends string>(d: Dialogue<Id>): void {
   });
 }
 
+// 누군가 대화를 시작할 때마다 부른다.
+const listeners: ((player: Player) => void)[] = [];
+export function onTalk(fn: (player: Player) => void): void {
+  listeners.push(fn);
+}
+
 export function isTalking(player: Player): boolean {
   return running.has(player.id);
 }
@@ -62,7 +68,10 @@ export function isBusy(player: Player): boolean {
 // 누르지 않아도 대화를 연다(가까이 갔을 때 등).
 export function startDialogue(player: Player, npc: Entity): void {
   if (isPlaying(player)) return;
-  attempt(player, "시작", () => begin.get(npc.typeId)?.(player, npc));
+  attempt(player, "시작", () => {
+    for (const fn of listeners) fn(player);
+    begin.get(npc.typeId)?.(player, npc);
+  });
 }
 
 // 말하는 이의 얼굴을 비추는 자리. 플레이어 몸에 가리지 않게 옆으로 비켜서고, 얼굴이 대화창에 가리지 않게 조금 낮은 곳을 본다.

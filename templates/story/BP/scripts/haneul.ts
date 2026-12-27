@@ -3,6 +3,7 @@ import { ItemStack, type Player } from "@minecraft/server";
 import { NS } from "./core.js";
 import { play } from "./camera.js";
 import { closeUp, dialogue } from "./dialogue.js";
+import { giveHome } from "./home.js";
 import { setStage, stageOf, type Stage } from "./progress.js";
 import { SIGN_NAMES, islandOf, unread } from "./signs.js";
 
@@ -28,6 +29,7 @@ dialogue<SceneId>({
     right: (player) => {
       player.playSound("random.levelup");
       setStage(player, "signs");
+      giveHome(player);
     },
     finish: (player) => {
       setStage(player, "done");

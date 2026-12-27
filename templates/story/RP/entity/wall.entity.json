@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:wall",
+      "materials": {
+        "default": "__NS___outline_base",
+        "outline": "__NS___outline"
+      },
+      "textures": {
+        "wall0": "textures/entity/__NS___wall0",
+        "wall1": "textures/entity/__NS___wall1",
+        "wall2": "textures/entity/__NS___wall2",
+        "wall3": "textures/entity/__NS___wall3",
+        "outline": "textures/entity/__NS___outline"
+      },
+      "geometry": {
+        "default": "geometry.__NS__.wall",
+        "outline": "geometry.__NS__.wall_outline"
+      },
+      "render_controllers": [
+        "controller.render.__NS___wall",
+        {
+          "controller.render.__NS___guide_outline": "query.property('__NS__:outline')"
+        }
+      ]
+    }
+  }
+}

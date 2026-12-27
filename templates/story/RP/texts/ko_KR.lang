@@ -1,3 +1,6 @@
 entity.__NS__:guide.name=하늘이
 entity.__NS__:sign.name=섬 표지판
 entity.__NS__:keeper.name=갯벌 지킴이
+entity.__NS__:wall.name=낱말 벽
+entity.__NS__:post.name=모둠 터
+item.__NS__:home.name=돌아가기 신호기

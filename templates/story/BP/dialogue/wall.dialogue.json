@@ -1,0 +1,303 @@
+{
+  "format_version": "1.20.80",
+  "minecraft:npc_dialogue": {
+    "scenes": [
+      {
+        "scene_tag": "wall.early",
+        "npc_name": "낱말 벽",
+        "text": "뜻풀이만 있고 낱말 자리는 비어 있다.\n하늘이가 부탁한 일을 모두 마치고 다시 와 보자.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.early"
+        ],
+        "buttons": [
+          {
+            "name": "알겠어",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.q0",
+        "npc_name": "낱말 벽",
+        "text": "뜻풀이: 제주도 가운데에 솟아 있는 산이다.\n알맞은 낱말은 무엇일까?",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.q0"
+        ],
+        "buttons": [
+          {
+            "name": "성인봉",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no0_seongin"
+            ]
+          },
+          {
+            "name": "한라산",
+            "commands": [
+              "/scriptevent __NS__:talk wall.yes0"
+            ]
+          },
+          {
+            "name": "동도와 서도",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no0_dongdo"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no0_seongin",
+        "npc_name": "낱말 벽",
+        "text": "성인봉은 울릉도에 있어.\n제주도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no0_seongin"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q0"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no0_dongdo",
+        "npc_name": "낱말 벽",
+        "text": "동도와 서도는 산이 아니라 섬의 이름이야.\n제주도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no0_dongdo"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q0"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.yes0",
+        "npc_name": "낱말 벽",
+        "text": "맞아! 벽에 「한라산」이 새겨졌다.\n우리 반 점수에도 힘을 보탰어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.yes0"
+        ],
+        "buttons": [
+          {
+            "name": "다음 낱말",
+            "commands": [
+              "/scriptevent __NS__:talk wall.next"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.q1",
+        "npc_name": "낱말 벽",
+        "text": "뜻풀이: 울릉도에서 가장 높은 곳이다.\n알맞은 낱말은 무엇일까?",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.q1"
+        ],
+        "buttons": [
+          {
+            "name": "동도와 서도",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no1_dongdo"
+            ]
+          },
+          {
+            "name": "한라산",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no1_halla"
+            ]
+          },
+          {
+            "name": "성인봉",
+            "commands": [
+              "/scriptevent __NS__:talk wall.yes1"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no1_halla",
+        "npc_name": "낱말 벽",
+        "text": "한라산은 제주도에 있는 산이야.\n울릉도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no1_halla"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q1"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no1_dongdo",
+        "npc_name": "낱말 벽",
+        "text": "동도와 서도는 산이 아니라 섬의 이름이야.\n울릉도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no1_dongdo"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q1"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.yes1",
+        "npc_name": "낱말 벽",
+        "text": "맞아! 벽에 「성인봉」이 새겨졌다.\n우리 반 점수에도 힘을 보탰어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.yes1"
+        ],
+        "buttons": [
+          {
+            "name": "다음 낱말",
+            "commands": [
+              "/scriptevent __NS__:talk wall.next"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.q2",
+        "npc_name": "낱말 벽",
+        "text": "뜻풀이: 독도를 이루는 큰 섬 두 개다.\n알맞은 낱말은 무엇일까?",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.q2"
+        ],
+        "buttons": [
+          {
+            "name": "한라산",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no2_halla"
+            ]
+          },
+          {
+            "name": "동도와 서도",
+            "commands": [
+              "/scriptevent __NS__:talk wall.yes2"
+            ]
+          },
+          {
+            "name": "성인봉",
+            "commands": [
+              "/scriptevent __NS__:talk wall.no2_seongin"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no2_halla",
+        "npc_name": "낱말 벽",
+        "text": "한라산은 제주도에 있는 산이야.\n독도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no2_halla"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q2"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.no2_seongin",
+        "npc_name": "낱말 벽",
+        "text": "성인봉은 울릉도에 있어.\n독도 표지판에서 읽은 내용을 떠올려 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.no2_seongin"
+        ],
+        "buttons": [
+          {
+            "name": "다시 고르기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.q2"
+            ]
+          },
+          {
+            "name": "다음에 할래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.yes2",
+        "npc_name": "낱말 벽",
+        "text": "맞아! 벽에 「동도와 서도」가 새겨졌다.\n우리 반 점수에도 힘을 보탰어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.yes2"
+        ],
+        "buttons": [
+          {
+            "name": "벽 살펴보기",
+            "commands": [
+              "/scriptevent __NS__:talk wall.next"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "wall.done",
+        "npc_name": "낱말 벽",
+        "text": "세 낱말이 모두 새겨졌다. 한라산, 성인봉, 동도와 서도.\n이 낱말들로 세 섬을 친구에게 소개해 보자.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed wall.done"
+        ],
+        "buttons": [
+          {
+            "name": "소개해 볼게",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

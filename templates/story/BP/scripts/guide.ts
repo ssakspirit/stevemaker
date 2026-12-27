@@ -4,6 +4,7 @@ import {
   system, world, type Entity, type Player, type Vector3,
 } from "@minecraft/server";
 import { report } from "./core.js";
+import { floorAt } from "./ground.js";
 import { route } from "./roads.js";
 
 export interface GuideOptions {
@@ -45,9 +46,10 @@ export function guideTo(options: GuideOptions): void {
     if (Math.hypot(target.location.x - from.x, target.location.z - from.z) <= NEAR) return;
     const way = ways.get(player.id) ?? [target.location];
     dropPassed(way, from);
+    const lights = lightsAlong(player, way, 12);
     for (const offset of [0, 3, 6, 9]) {
       const ahead = ((step + offset) % 12) + 1;
-      const at = along(from, way, ahead);
+      const at = lights[ahead - 1];
       if (at) dot(player, LIGHT, { x: at.x, y: at.y + 0.3, z: at.z }, drift());
     }
   };
@@ -72,6 +74,27 @@ function dropPassed(way: Vector3[], from: Vector3): void {
     if (dist(from, first) > 1.5 && dist(from, second) > dist(first, second)) return;
     way.shift();
   }
+}
+
+// 길을 따라 1칸, 2칸 … count 칸 앞의 바닥 위 자리. 목표를 지나면 거기서 끝난다.
+function lightsAlong(player: Player, way: Vector3[], count: number): Vector3[] {
+  const from = player.location;
+  const recorded = way.length > 1;
+  const lights: Vector3[] = [];
+  let y = from.y;
+  for (let far = 1; far <= count; far++) {
+    const at = along(from, way, far);
+    if (!at) break;
+    if (recorded) {
+      // 찍은 길: 점에 적힌 높이가 맞으므로 거기서 가까운 바닥을 찾는다.
+      y = floorAt(player.dimension, at, 2) ?? at.y;
+    } else {
+      // 직선: 발밑에서부터 한 칸씩 바닥을 따라간다. 뛰어오를 수 없는 벽을 만나면 높이를 그대로 두고 지나간다.
+      y = floorAt(player.dimension, { ...at, y }, 1.25) ?? y;
+    }
+    lights.push({ x: at.x, y, z: at.z });
+  }
+  return lights;
 }
 
 // 길을 따라 far 칸 간 곳. 목표보다 멀면 undefined

@@ -1,0 +1,99 @@
+{
+  "format_version": "1.20.80",
+  "minecraft:npc_dialogue": {
+    "scenes": [
+      {
+        "scene_tag": "plot.closed",
+        "npc_name": "모둠 터",
+        "text": "아직 열리지 않은 터야.\n우리 반 점수가 다 차거나 선생님이 열면 지을 수 있어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed plot.closed"
+        ],
+        "buttons": [
+          {
+            "name": "알겠어",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "plot.build",
+        "npc_name": "모둠 터",
+        "text": "초록 테두리 안에서만 블록을 놓고 부술 수 있어.\n다 지었으면 알려 줘.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed plot.build"
+        ],
+        "buttons": [
+          {
+            "name": "더 지을래",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          },
+          {
+            "name": "다 지었어",
+            "commands": [
+              "/scriptevent __NS__:talk plot.sure"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "plot.sure",
+        "npc_name": "모둠 터",
+        "text": "정말 다 지었어? 터가 잠겨서 더 고칠 수 없게 돼.\n모둠 친구들에게도 물어봤니?",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed plot.sure"
+        ],
+        "buttons": [
+          {
+            "name": "아직이야",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          },
+          {
+            "name": "응, 다 지었어",
+            "commands": [
+              "/scriptevent __NS__:talk plot.finish"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "plot.other",
+        "npc_name": "모둠 터",
+        "text": "다른 모둠의 터야. 구경만 할 수 있어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed plot.other"
+        ],
+        "buttons": [
+          {
+            "name": "알겠어",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "plot.done",
+        "npc_name": "모둠 터",
+        "text": "다 지은 작품이야.\n마음에 드는 점을 하나 찾아서 만든 친구에게 말해 주자.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed plot.done"
+        ],
+        "buttons": [
+          {
+            "name": "그럴게",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

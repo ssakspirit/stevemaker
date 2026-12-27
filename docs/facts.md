@@ -91,6 +91,11 @@
 | 걸은 자리를 점으로 이어 월드 속성에 저장하고, 가장 짧은 길을 따라 빛이 흐르게 할 수 있다 | `roads.ts`. 혼자 짧은 길로만 확인. 긴 길과 여러 명의 부담은 재 보지 않았다 |
 | `BlockPermutation.resolve` 와 `setBlockPermutation` 으로 25×11칸 모형을 세우고, `structureManager.createFromWorld` 로 저장한 원래 땅을 `place` 로 되돌린다 | `tidal.ts` |
 | RP `sounds/` 의 한 채널 `.ogg` 가 `sound_definitions.json`(1.20.20)과 `player.playSound` 로 들린다 | `sounds.ts` |
+| `client_sync` 정수 속성과 렌더 컨트롤러 그림 배열로 엔티티 그림을 바꾸고, `setPropertyOverrideForEntity` 로 값을 준다 | `words.ts` 낱말 벽 |
+| 터에 드나들 때 `setGameMode` 로 모드를 바꾸고, `beforeEvents.playerBreakBlock`·`playerInteractWithBlock` 을 취소해 정한 칸 밖의 부수기와 놓기를 막는다 | `plots.ts`. 혼자 확인. 여러 명으로는 재 보지 않았다 |
+| `Dimension.fillBlocks` 로 터를 고르고 `ModalFormData` 슬라이더, `MessageFormData` 확인 창을 쓴다 | `plots.ts`, `teacher.ts`, `home.ts` |
+| 직접 만든 아이템(형식 1.21.100)이 실험 기능 없이 나오고 `world.afterEvents.itemUse` 로 쓰임을 안다 | `home.ts` |
+| `getBlockFromRay` 를 아래로 쏘아 바닥 높이를 재고 안내하는 빛을 그 위에 놓는다 | `ground.ts`. 반 블록과 계단에서 재는 정확도는 따로 보고받지 않았다 |
 
 ## 아직 확인하지 않은 것
 
@@ -99,7 +104,7 @@
 - `sm.py mcworld` 로 묶은 파일을 게임에서 가져올 수 있는지.
 - 개발 팩과 월드 안 사본의 버전이 다를 때 게임이 어느 쪽을 쓰는지.
 - 베드락이 월드를 열고 있을 때도 `db/` 의 파일이 잠기는지. 확인할 때까지 베드락 월드에서는 게임이 켜져 있으면 사용자에게 월드를 닫았는지 묻는다.
-- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `MessageFormData` 창)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
+- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
 - `@minecraft/server` 2.5.0 이상과 `@minecraft/server-ui` 2.1.0 이상의 에듀 지원 여부.
 - `/function` 으로 부른 `scriptevent` 의 `sourceEntity` 가 그 플레이어로 오는지(아니면 답이 모두에게 간다).
 - 베드락에서 에듀 전용 기능(`/ability`, `/codebuilder`, 에이전트, 허용·거부·경계 블록 등)이 어떻게 되는지. 검증기는 베드락 공식 명령 목록에 없는 명령을 "참고"로만 알린다.

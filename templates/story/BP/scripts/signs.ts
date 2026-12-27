@@ -3,6 +3,7 @@ import { system, world, type Entity, type Player } from "@minecraft/server";
 import { report } from "./core.js";
 import { dialogue, isBusy, startDialogue } from "./dialogue.js";
 import { ISLANDS, foundBy, markFound, stageOf, type Island } from "./progress.js";
+import { WORDS } from "./words.js";
 
 export const SIGN = "__NS__:sign";
 export const SIGN_NAMES: Record<Island, string> = { jeju: "제주도", ulleung: "울릉도", dokdo: "독도" };
@@ -25,7 +26,9 @@ export function unread(player: Player, maxDistance: number): Entity[] {
 }
 
 const read = (island: Island) => (player: Player): void => {
-  if (markFound(player, island)) player.playSound("random.orb");
+  if (!markFound(player, island)) return;
+  player.playSound("random.orb");
+  player.sendMessage(`§a낱말을 얻었다: §f${WORDS[island]}`);
 };
 
 dialogue<Island>({

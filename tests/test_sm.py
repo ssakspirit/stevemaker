@@ -86,10 +86,15 @@ class GameFolder(unittest.TestCase):
         sounds = json.loads((rp / "sounds/sound_definitions.json").read_text(encoding="utf-8"))["sound_definitions"]
         for sound in sounds.values():
             self.assertTrue((rp / f"{sound['sounds'][0]['name']}.ogg").is_file())
+        # 아이템 그림이 있다
+        icons = json.loads((rp / "textures/item_texture.json").read_text(encoding="utf-8"))["texture_data"]
+        for item in (bp / "items").glob("*.json"):
+            icon = json.loads(item.read_text(encoding="utf-8"))["minecraft:item"]["components"]["minecraft:icon"]
+            self.assertTrue((rp / f"{icons[icon]['textures']}.png").is_file())
         # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]
-        tags = {s["scene_tag"] for s in scenes} | {"end", "haneul.tour", "tidal.next"}
+        tags = {s["scene_tag"] for s in scenes} | {"end", "haneul.tour", "tidal.next", "wall.next", "plot.finish"}
         for s in scenes:
             self.assertEqual(s["on_close_commands"], [f"/scriptevent is:closed {s['scene_tag']}"])
             for b in s["buttons"]:

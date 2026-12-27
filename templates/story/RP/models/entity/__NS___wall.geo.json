@@ -1,0 +1,148 @@
+{
+  "format_version": "1.8.0",
+  "geometry.__NS__.wall": {
+    "texturewidth": 128,
+    "textureheight": 64,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 3,
+    "visible_bounds_offset": [
+      0,
+      1,
+      0
+    ],
+    "bones": [
+      {
+        "name": "wall",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "cubes": [
+          {
+            "origin": [
+              -22,
+              6,
+              -2
+            ],
+            "size": [
+              44,
+              26,
+              4
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          {
+            "origin": [
+              -18,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              6,
+              4
+            ],
+            "uv": [
+              100,
+              0
+            ]
+          },
+          {
+            "origin": [
+              14,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              6,
+              4
+            ],
+            "uv": [
+              100,
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geometry.__NS__.wall_outline": {
+    "texturewidth": 128,
+    "textureheight": 64,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 3,
+    "visible_bounds_offset": [
+      0,
+      1,
+      0
+    ],
+    "bones": [
+      {
+        "name": "wall",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "cubes": [
+          {
+            "origin": [
+              -22,
+              6,
+              -2
+            ],
+            "size": [
+              44,
+              26,
+              4
+            ],
+            "uv": [
+              0,
+              0
+            ],
+            "inflate": 0.6
+          },
+          {
+            "origin": [
+              -18,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              6,
+              4
+            ],
+            "uv": [
+              100,
+              0
+            ],
+            "inflate": 0.6
+          },
+          {
+            "origin": [
+              14,
+              0,
+              -2
+            ],
+            "size": [
+              4,
+              6,
+              4
+            ],
+            "uv": [
+              100,
+              0
+            ],
+            "inflate": 0.6
+          }
+        ]
+      }
+    ]
+  }
+}

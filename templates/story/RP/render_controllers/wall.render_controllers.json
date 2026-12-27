@@ -1,0 +1,26 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.__NS___wall": {
+      "arrays": {
+        "textures": {
+          "Array.carved": [
+            "Texture.wall0",
+            "Texture.wall1",
+            "Texture.wall2",
+            "Texture.wall3"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.carved[query.property('__NS__:carved')]"
+      ]
+    }
+  }
+}

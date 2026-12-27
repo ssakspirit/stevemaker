@@ -1,3 +1,6 @@
 entity.__NS__:guide.name=Haneul
 entity.__NS__:sign.name=Island sign
 entity.__NS__:keeper.name=Tidal flat keeper
+entity.__NS__:wall.name=Word wall
+entity.__NS__:post.name=Team plot
+item.__NS__:home.name=Return beacon

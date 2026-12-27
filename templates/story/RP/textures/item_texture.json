@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "__NS__",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "__NS__.home": {
+      "textures": "textures/items/__NS___home"
+    }
+  }
+}

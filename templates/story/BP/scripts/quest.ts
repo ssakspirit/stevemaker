@@ -8,13 +8,16 @@ import { ahead } from "./place.js";
 import { ISLANDS, foundBy, setStage, stageOf } from "./progress.js";
 import { SIGN, SIGN_NAMES, islandOf, unread } from "./signs.js";
 import { KEEPER, KEEPER_NAME, buildModels, choiceOf, removeModels, resetTidal } from "./tidal.js";
+import { plotGoal, plotTarget, POST, postName } from "./plots.js";
+import { WALL, WALL_NAME, WORD_COUNT, carvedBy, resetWords } from "./words.js";
 
 const RANGE = 64; // 이보다 멀면 안내하지 않는다
 
 const nearest = (player: Player, type: string): Entity | undefined =>
   player.dimension.getEntities({ type, location: player.location, maxDistance: RANGE, closest: 1 })[0];
 
-// 섬 탐험을 마쳤고 갯벌 지킴이가 있으면 갯벌 이야기로 이어진다.
+// 섬 탐험을 마치면 낱말 벽, 갯벌 이야기, 모둠 터 차례로 이어진다. 세워 두지 않은 것은 건너뛴다.
+const wallFor = (player: Player): Entity | undefined => (carvedBy(player) >= WORD_COUNT ? undefined : nearest(player, WALL));
 const keeperFor = (player: Player): Entity | undefined => (choiceOf(player) ? undefined : nearest(player, KEEPER));
 
 export function goalText(player: Player): string | undefined {
@@ -22,7 +25,9 @@ export function goalText(player: Player): string | undefined {
     case "meet": return `§6${HANEUL_NAME}에게 말 걸기`;
     case "signs": return `§6섬 표지판 찾기 §f${foundBy(player).length} / ${ISLANDS.length}`;
     case "back": return `§6${HANEUL_NAME}에게 돌아가기`;
-    case "done": return keeperFor(player) && `§6${KEEPER_NAME}에게 말 걸기`;
+    case "done":
+      if (wallFor(player)) return `§6${WALL_NAME} 채우기 §f${carvedBy(player)} / ${WORD_COUNT}`;
+      return keeperFor(player) ? `§6${KEEPER_NAME}에게 말 걸기` : plotGoal(player);
   }
 }
 
@@ -31,7 +36,7 @@ function goalTarget(player: Player): Entity | undefined {
     case "meet":
     case "back": return nearest(player, HANEUL);
     case "signs": return unread(player, RANGE)[0];
-    case "done": return keeperFor(player);
+    case "done": return wallFor(player) ?? keeperFor(player) ?? plotTarget(player);
   }
 }
 
@@ -39,7 +44,7 @@ guideTo({
   target: goalTarget,
   outline: "__NS__:outline",
   mark: "__NS__:mark",
-  markHeight: (target) => (target.typeId === SIGN ? 2.1 : 2.9),
+  markHeight: (target) => ({ [SIGN]: 2.1, [POST]: 2.1, [WALL]: 2.7 })[target.typeId] ?? 2.9,
 });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -63,12 +68,14 @@ const seen = new Map<string, number>();
 function nameOf(entity: Entity): string | undefined {
   if (entity.typeId === HANEUL) return HANEUL_NAME;
   if (entity.typeId === KEEPER) return KEEPER_NAME;
+  if (entity.typeId === WALL) return WALL_NAME;
+  if (entity.typeId === POST) return postName(entity);
   const island = islandOf(entity);
   return island && SIGN_NAMES[island];
 }
 
 function fixNames(player: Player): void {
-  for (const type of [HANEUL, SIGN, KEEPER]) {
+  for (const type of [HANEUL, SIGN, KEEPER, WALL, POST]) {
     for (const entity of player.dimension.getEntities({ type, location: player.location, maxDistance: RANGE })) {
       const name = nameOf(entity);
       if (!name) continue;
@@ -128,16 +135,26 @@ command("tidal", (src) => {
   reply(player, `§a갯벌 모형과 ${KEEPER_NAME}를 세웠다. 원래 땅은 /scriptevent __NS__:remove 로 되돌린다.`);
 });
 
+// 낱말 벽을 다섯 칸 앞에 세운다. 이미 있으면 옮긴다.
+command("wall", (src) => {
+  const player = asPlayer(src);
+  if (!player) return;
+  removeAll(player, [WALL]);
+  put(player, WALL, WALL_NAME, ahead(player, 5));
+  reply(player, `§a${WALL_NAME}을 세웠다.`);
+});
+
 command("remove", (src) => {
   const player = asPlayer(src);
   if (!player) return;
-  const count = removeAll(player, [HANEUL, SIGN, KEEPER]);
-  reply(player, `NPC 와 표지판 ${count}개를 치웠다.` + (removeModels() ? " 갯벌 모형 자리도 되돌렸다." : ""));
+  const count = removeAll(player, [HANEUL, SIGN, KEEPER, WALL]);
+  reply(player, `NPC 와 표지판, 낱말 벽 ${count}개를 치웠다.` + (removeModels() ? " 갯벌 모형 자리도 되돌렸다." : ""));
 });
 
 export function resetPlayer(player: Player): void {
   setStage(player, "meet");
   resetTidal(player);
+  resetWords(player);
   player.setDynamicProperty(GIFT, undefined);
 }
 
