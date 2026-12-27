@@ -1,6 +1,6 @@
 # stevemaker
 
-마인크래프트 **에듀케이션 에디션과 베드락 에디션에서 함께 돌아가는 애드온**을 만들기 위한 작업 틀입니다. 빌드와 배포는 [Regolith](https://regolith-docs.readthedocs.io/en/1.9.0/)가 맡고, 그 위에 검증기와 새 월드 뼈대 생성기를 얹었습니다.
+마인크래프트 **에듀케이션 에디션과 베드락 에디션에서 함께 돌아가는 애드온**을 만드는 [Claude Code](https://claude.com/claude-code) 플러그인입니다. 만들고 싶은 월드를 말로 설명하면 기획 정리 → 뼈대 → 작성 → 검사 → 게임에 넣기 순서로 진행합니다. Claude 없이 명령줄 도구로만 써도 됩니다. 빌드와 배포는 [Regolith](https://regolith-docs.readthedocs.io/en/1.9.0/)가 맡고, 그 위에 검증기와 새 월드 뼈대 생성기를 얹었습니다.
 
 > 이제 막 시작한 프로젝트입니다. 내보낸 팩 파일이 두 에디션의 개발 팩 폴더에 들어가는 것까지 확인했고, 게임 안에서 불러와지는지는 아직 확인하지 않았습니다. 자세한 것은 [아직 확인하지 않은 것](#아직-확인하지-않은-것)을 보세요.
 
@@ -26,16 +26,46 @@
 - [Node.js](https://nodejs.org) (24에서 확인). TypeScript로 쓴 스크립트를 검사하고 컴파일하는 데 씁니다
 - 마인크래프트 에듀케이션 에디션이나 베드락 에디션 가운데 하나 이상
 
-## 시작하기
+## 설치
+
+Claude Code(터미널, VS Code, Claude 데스크톱의 Code 탭)에서 실행합니다.
+
+```
+/plugin marketplace add ssakspirit/stevemaker
+/plugin install stevemaker@stevemaker
+```
+
+월드를 모아 둘 폴더를 Claude Code로 열고 "바다 생태를 배우는 월드 만들어 줘"처럼 말하면 됩니다. 스킬을 직접 부르려면 `/stevemaker:stevemaker`를 씁니다. 빠진 프로그램이 있으면 처음에 알려 줍니다.
+
+새 버전은 자동으로 받지 않습니다. 터미널에서 아래처럼 받거나, `/plugin`의 Marketplaces에서 자동 업데이트를 켭니다.
+
+```
+claude plugin marketplace update stevemaker
+claude plugin update stevemaker@stevemaker
+```
+
+### 쓸 수 있는 곳
+
+| 곳 | 되는 일 |
+|---|---|
+| Claude Code 터미널, VS Code, 데스크톱 Code 탭(로컬) | 전부 |
+| 데스크톱 Cowork | 확인하지 않았습니다 |
+| claude.ai 채팅, 데스크톱 Chat 탭 | 기획과 파일 초안. 검사와 게임에 넣기는 안 됩니다 |
+
+### 월드는 어디에 생기나
+
+플러그인 폴더가 아니라 **지금 연 폴더**의 `worlds/<id>/`에 생깁니다. 플러그인을 업데이트하거나 지워도 월드는 그대로입니다. `.stevemaker/`는 월드와 도구를 이어 주는 폴더로, 명령을 실행할 때마다 다시 만들어지니 git에 넣지 않아도 됩니다.
+
+## Claude 없이 명령줄로 쓰기
 
 ```
 git clone https://github.com/ssakspirit/stevemaker.git
 cd stevemaker
-npm install
+python tools/sm.py setup
 python tools/sm.py doctor
 ```
 
-`npm install`은 TypeScript와 `@minecraft/server` 타입 정의를 받습니다. `doctor`는 Regolith, TypeScript, 두 에디션의 게임 폴더를 찾았는지 알려 줍니다. 에듀는 스토어 판과 설치 판의 폴더 위치가 다른데, 둘 다 찾습니다.
+`setup`은 TypeScript와 `@minecraft/server` 타입 정의를 받습니다. `doctor`는 Regolith, TypeScript, 두 에디션의 게임 폴더를 찾았는지 알려 줍니다. 에듀는 스토어 판과 설치 판의 폴더 위치가 다른데, 둘 다 찾습니다.
 
 새 월드를 만들고 내보냅니다.
 
@@ -68,14 +98,15 @@ API 자체의 설명서는 마이크로소프트의 [Script API Reference](https
 
 ## 명령
 
-저장소 루트에서 실행합니다.
+저장소 루트에서 실행한 예입니다. 월드를 다른 폴더에 두려면 그 폴더에서 실행하거나 `python tools/sm.py --workspace <폴더> new …`처럼 정합니다.
 
 | 명령 | 하는 일 |
 |---|---|
 | `python tools/sm.py doctor` | Regolith, TypeScript, 게임 폴더, 기준선 확인 |
+| `python tools/sm.py setup` | TypeScript와 타입 정의 받기 |
 | `python tools/sm.py new <id> --title "제목"` | `worlds/<id>` 뼈대 생성 (UUID 새로 발급) |
 | `python tools/sm.py check <id>` | 검증과 타입 검사만 합니다. 게임 폴더는 건드리지 않습니다 |
-| `python tools/sm.py check --bp <폴더> [--rp <폴더>]` | 저장소 밖에 있는 팩 검사 |
+| `python tools/sm.py check --bp <폴더> [--rp <폴더>]` | `worlds/` 밖에 있는 팩 검사 |
 | `python tools/sm.py run <id> [프로필]` | 검증 → 타입 검사와 컴파일 → 빌드 표시 → 게임 개발 팩 폴더로 내보내기 |
 | `python tools/sm.py watch <id> [프로필]` | 파일이 바뀔 때마다 `run` |
 | `python tools/sm.py pack <id>` | `dist/<id>-<버전>.mcaddon` 만들기 |
@@ -100,13 +131,15 @@ API 자체의 설명서는 마이크로소프트의 [Script API Reference](https
 ## 폴더 구조
 
 ```
+.claude-plugin/      플러그인과 배포처(마켓플레이스) 정보
+skills/              작업 절차(stevemaker), Script API 확인 절차(minecraft-scriptapi-verify)
 tools/sm.py          명령줄 도구
 tools/validate.py    검증기 (Regolith 필터이자 check 명령의 본체)
 tools/tsbuild.py     TypeScript 타입 검사와 컴파일 (Regolith 필터이자 check 명령의 일부)
 tools/stamp.py       스크립트에 '버전 · 빌드 시각'을 넣는 필터
 tools/baseline.json  기준선과 검증 규칙의 값
 templates/world/     새 월드 뼈대
-worlds/<id>/         월드 하나 = Regolith 프로젝트 하나
+worlds/<id>/         월드 하나 = Regolith 프로젝트 하나 (저장소에 든 것은 예시 hello)
   config.json        Regolith 설정 (필터, 프로필, 내보낼 곳)
   packs/BP           행동 팩 원본
   packs/RP           리소스 팩 원본
@@ -131,6 +164,11 @@ tsconfig.json        TypeScript 설정 (편집기와 빌드가 함께 씀)
 
 확인한 사실과 그 근거(날짜, 버전, 방법)는 [docs/facts.md](docs/facts.md)에 모읍니다.
 
-## Claude Code와 함께 쓰기
+## 도구를 고치는 사람에게
 
-이 저장소에는 [Claude Code](https://claude.com/claude-code)용 규칙([CLAUDE.md](CLAUDE.md))과 작업 절차 스킬([.claude/skills/stevemaker/SKILL.md](.claude/skills/stevemaker/SKILL.md))이 들어 있습니다. 저장소를 Claude Code로 열고 만들고 싶은 월드를 설명하면 기획 정리 → 뼈대 생성 → 작성 → 검사 → 내보내기 순서로 진행합니다. Claude Code 없이 `sm.py`만 써도 됩니다.
+이 저장소가 플러그인 원본이자 배포처입니다. 규칙은 [CLAUDE.md](CLAUDE.md)에 있습니다. 고치면서 바로 써 보려면 저장소를 로컬 배포처로 등록합니다. 이렇게 등록하면 복사본이 아니라 이 폴더를 직접 읽습니다.
+
+```
+/plugin marketplace add C:\dev\stevemaker
+/plugin install stevemaker@stevemaker
+```

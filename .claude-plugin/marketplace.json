@@ -1,0 +1,12 @@
+{
+  "name": "stevemaker",
+  "description": "마인크래프트 에듀케이션·베드락 애드온 제작 도구",
+  "owner": { "name": "stevecoding" },
+  "plugins": [
+    {
+      "name": "stevemaker",
+      "source": "./",
+      "description": "마인크래프트 에듀케이션·베드락 공통 애드온 월드를 기획하고, 만들고, 검증하고, 게임에 넣는다"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "stevemaker",
+  "description": "마인크래프트 에듀케이션·베드락 공통 애드온 월드를 기획하고, 만들고, 검증하고, 게임에 넣는다",
+  "author": { "name": "stevecoding", "url": "https://github.com/ssakspirit" },
+  "homepage": "https://github.com/ssakspirit/stevemaker",
+  "repository": "https://github.com/ssakspirit/stevemaker",
+  "keywords": ["minecraft", "minecraft-education", "bedrock", "addon", "script-api"]
+}

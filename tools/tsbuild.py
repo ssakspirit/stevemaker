@@ -5,7 +5,9 @@
   직접:             python tsbuild.py --check <BP 폴더>   타입만 검사한다(파일을 만들지 않는다)
 
 .ts 파일이 없는 팩에서는 아무 일도 하지 않으므로 JavaScript 로만 쓴 팩에도 그대로 둘 수 있다.
-타입 정의(@minecraft/server 등)와 tsc 는 저장소 루트의 node_modules 에 있다(npm install).
+타입 정의(@minecraft/server 등)와 tsc 는 node_modules 에 있다. 도구가 있는 폴더의 것이 package.json 과 맞으면 그것을 쓰고
+(Claude Code 는 플러그인을 설치할 때 받아 둔다), 아니면 데이터 폴더의 것을 쓴다(sm.py setup). 데이터 폴더는 환경 변수
+STEVEMAKER_DATA 로 받는다(sm.py --data). 플러그인 폴더는 업데이트 때 바뀌므로 따로 둔다.
 타입 오류가 하나라도 있으면 종료 코드 1 → Regolith 가 내보내기를 멈춘다.
 """
 import json
@@ -17,8 +19,19 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULES = ROOT / "node_modules"
-TSC = MODULES / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
+
+
+def data_dir():
+    return Path(os.environ.get("STEVEMAKER_DATA") or ROOT)
+
+
+def modules_dir():
+    bundled = ROOT / "node_modules"
+    return data_dir() / "node_modules" if setup_problems(bundled) else bundled
+
+
+def tsc_path(modules):
+    return modules / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
 
 
 def ts_files(bp):
@@ -28,11 +41,21 @@ def ts_files(bp):
     return sorted(p for p in sdir.rglob("*.ts") if not p.name.endswith(".d.ts"))
 
 
-def installed_version(module):
+def installed_version(module, modules=None):
     try:
-        return json.loads((MODULES / module / "package.json").read_text(encoding="utf-8"))["version"]
+        return json.loads(((modules or modules_dir()) / module / "package.json").read_text(encoding="utf-8"))["version"]
     except (OSError, ValueError, KeyError):
         return None
+
+
+def setup_problems(modules):
+    """package.json 이 요구하는 버전과 다르게 설치된 것. 플러그인을 업데이트한 뒤 옛 타입 정의로 검사하는 일을 막는다."""
+    want = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["devDependencies"]
+    found = [(name, ver, installed_version(name, modules)) for name, ver in want.items()]
+    problems = [f"{name} {ver} 필요, {have or '설치 안 됨'}" for name, ver, have in found if have != ver]
+    if not problems and not tsc_path(modules).is_file():
+        problems.append("tsc 실행 파일이 없음")
+    return problems
 
 
 def version_notes(bp):
@@ -48,7 +71,7 @@ def version_notes(bp):
             continue
         have = installed_version(name)
         if have is None:
-            notes.append(f"{name}: 타입 정의가 설치되지 않았다(package.json 에 넣고 npm install)")
+            notes.append(f"{name}: 타입 정의가 설치되지 않았다(stevemaker 의 package.json 에 넣고 sm.py setup)")
         elif have != want:
             notes.append(f"{name}: manifest 는 {want}, 설치된 타입 정의는 {have} — 타입 검사가 다른 버전 기준이다")
     return notes
@@ -60,8 +83,10 @@ def compile_ts(bp, emit):
     files = ts_files(bp)
     if not files:
         return 0, ""
-    if not TSC.is_file():
-        return 1, "TypeScript 가 설치되지 않았다. 저장소 루트에서 npm install 을 실행한다(Node.js 필요)."
+    modules = modules_dir()
+    problems = setup_problems(modules)
+    if problems:
+        return 1, f"TypeScript 준비가 안 됐다({'; '.join(problems)}). sm.py setup 을 실행한다(Node.js 필요)."
     scripts = bp / "scripts"
     tmp = Path(tempfile.mkdtemp(prefix="sm-tsc-"))
     try:
@@ -73,14 +98,14 @@ def compile_ts(bp, emit):
                 "noEmit": not emit,
                 "rootDir": scripts.as_posix(),
                 "outDir": out_dir.as_posix(),
-                # 팩이 저장소 밖에 있어도 타입 정의를 찾도록 자리를 알려 준다.
-                "paths": {"@minecraft/*": [(MODULES / "@minecraft").as_posix() + "/*"]},
+                # 팩이 어디에 있어도 타입 정의를 찾도록 자리를 알려 준다.
+                "paths": {"@minecraft/*": [(modules / "@minecraft").as_posix() + "/*"]},
             },
             "include": [scripts.as_posix() + "/**/*.ts", (ROOT / "tools" / "types").as_posix() + "/*.d.ts"],
         }
         cfg = tmp / "tsconfig.json"
         cfg.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-        run = subprocess.run([str(TSC), "-p", str(cfg), "--pretty", "false", "--listFiles"],
+        run = subprocess.run([str(tsc_path(modules)), "-p", str(cfg), "--pretty", "false", "--listFiles"],
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         # --listFiles 가 찍은 파일 목록과 진단을 가른다. 원본이 검사 대상에서 빠졌는데 '통과'로 나오는 일을 막는다.
         seen, lines = set(), []

@@ -10,9 +10,9 @@
     "formatVersion": "1.9.0",
     "dataPath": "./packs/data",
     "filterDefinitions": {
-      "validate": { "runWith": "python", "script": "../../tools/validate.py" },
-      "tsc": { "runWith": "python", "script": "../../tools/tsbuild.py" },
-      "stamp": { "runWith": "python", "script": "../../tools/stamp.py" }
+      "validate": { "runWith": "python", "script": "../../.stevemaker/validate.py" },
+      "tsc": { "runWith": "python", "script": "../../.stevemaker/tsbuild.py" },
+      "stamp": { "runWith": "python", "script": "../../.stevemaker/stamp.py" }
     },
     "profiles": {
       "default": {

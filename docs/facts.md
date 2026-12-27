@@ -66,8 +66,15 @@
 - `.ts` 에서 `"./core.js"` 로 불러오면 타입 검사는 `core.ts` 를 찾고, 컴파일 결과에는 `"./core.js"` 가 그대로 남는다.
 - `allowJs` 를 켜 두어 `.ts` 가 기존 `.js` 를 불러올 수 있다. 그 `.js` 는 바뀌지 않고 그대로 내보내진다.
 
+## Claude Code 플러그인 (2.1.319, 2026-12-27 이 PC 의 임시 설정 폴더에서 실행해 확인)
+
+- git 배포처에서 설치하면 `plugins/cache/<배포처>/<플러그인>/<커밋>/` 에 복사된다. `package.json` 이 있으면 devDependencies 까지 그 안의 `node_modules` 에 받아 둔다.
+- 스킬 본문의 `${CLAUDE_PLUGIN_ROOT}`·`${CLAUDE_PLUGIN_DATA}` 는 불러올 때 실제 경로로 바뀐다. 구분자는 `/` 다.
+- `claude plugin marketplace add` 는 `file://` 주소를 받지 않는다.
+
 ## 아직 확인하지 않은 것
 
+- Cowork 에서 플러그인의 스크립트가 이 PC 의 게임 폴더에 쓸 수 있는지.
 - stevemaker 로 내보낸 팩(`hello`)이 에듀·베드락 게임 안에서 실제로 불러와지는지. 파일이 개발 팩 폴더에 들어간 것까지만 확인했다.
 - Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `ActionFormData`·`MessageFormData` 창, 구조물 배치)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
 - `@minecraft/server` 2.5.0 이상과 `@minecraft/server-ui` 2.1.0 이상의 에듀 지원 여부.
