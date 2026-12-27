@@ -35,13 +35,14 @@ description: 마인크래프트 에듀케이션·베드락 공통 애드온 월�
 python tools/sm.py new <id> --title "제목" --ns <이름공간>
 ```
 
-`scripts/core.js` 에 오류 보고(`report`), 답하기(`reply`), 명령 등록(`command`)이 있다. 기능은 파일을 나눠 `main.js` 에서 import 한다.
+`scripts/core.ts` 에 오류 보고(`report`), 답하기(`reply`), 명령 등록(`command`)이 있다. 기능은 파일(`.ts`)을 나눠 `main.ts` 에서 import 한다. 불러올 때 이름은 `"./파일.js"` 로 쓴다(내보낼 때 `.js` 로 컴파일된다).
 
 ## 4. 만든다
 
 - 명령으로 되는 것은 mcfunction·dialogue 로, 명령으로 안 되는 것(개인별 표시, 좌표 계산, 대량 작업)만 스크립트로 한다.
 - 스크립트는 stable 만. 뼈대에 없는 API 를 쓸 때는 `minecraft-scriptapi-verify` 스킬로 확인하고, 추가된 버전이 [tools/baseline.json](../../../tools/baseline.json) 의 기준선 이하인지 본다.
-- 월드를 만지는 초기화는 `system.runTimeout(fn, 20)` 뒤에, 모든 진입점은 try/catch → `report`.
+- 스크립트는 TypeScript 로 쓰고 `check` 의 타입 검사를 통과시킨다. 타입 오류를 `any`·`@ts-ignore` 로 덮지 않는다. "Property … does not exist" 는 대개 그 API 가 기준선 버전에 없거나 베타 전용이라는 뜻이니 stable 대안을 찾는다.
+- 파일 맨 바깥에서는 이벤트 구독과 `system.run*` 만 한다(2.x). 월드를 만지는 초기화는 `world.afterEvents.worldLoad` 안에, 모든 진입점은 try/catch → `report`.
 - NPC 대화 글자색은 진한 색만(§1 §2 §4 §5 §8 §c). 이모지 금지.
 - 같은 구조가 구역마다 되풀이되면 손으로 복사하지 말고 `packs/data/` 의 자료에서 파일을 만들어 내는 필터를 그 월드에 둔다.
 - 이미 실측한 함정은 [docs/facts.md](../../../docs/facts.md) 에 있다. 티킹 영역·대량 지형·캐시를 다룰 때는 먼저 읽는다.
@@ -49,7 +50,7 @@ python tools/sm.py new <id> --title "제목" --ns <이름공간>
 ## 5. 검증하고 내보낸다
 
 ```
-python tools/sm.py check <id>     # 오류 0 이 될 때까지
+python tools/sm.py check <id>     # 오류 0, 타입 검사 통과가 될 때까지
 python tools/sm.py run <id>       # 에듀·베드락 개발 팩 폴더로
 ```
 

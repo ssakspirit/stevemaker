@@ -4,31 +4,31 @@
     "name": "헬로 월드 BP",
     "description": "헬로 월드 — 행동 팩",
     "uuid": "037e6584-9265-4151-8296-fd3a3aefd912",
-    "version": [0, 1, 0],
+    "version": [0, 1, 2],
     "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "cc58b8d0-2f1a-4b76-b80f-b13854915351",
-      "version": [0, 1, 0]
+      "version": [0, 1, 2]
     },
     {
       "type": "script",
       "language": "javascript",
       "entry": "scripts/main.js",
       "uuid": "5ac644e5-8643-41b4-972b-dbb71a7fce92",
-      "version": [0, 1, 0]
+      "version": [0, 1, 2]
     }
   ],
   "dependencies": [
     {
       "uuid": "66323635-0480-4149-99ce-5fbbb7ce7e6d",
-      "version": [0, 1, 0]
+      "version": [0, 1, 2]
     },
     {
       "module_name": "@minecraft/server",
-      "version": "1.19.0"
+      "version": "2.4.0"
     }
   ],
   "metadata": {

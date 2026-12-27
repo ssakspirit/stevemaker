@@ -220,6 +220,16 @@ def analyze_command(cmd, where, refs):
 
 # ---------------------------------------------------------------- 검사
 
+def script_exists(target):
+    """스크립트 파일이 있는가. 확장자를 빼고 써도 게임이 .js 를 찾아 주고(에듀 1.26.34 실측, docs/facts.md),
+    .ts 원본은 내보낼 때 같은 이름의 .js 가 된다(tools/tsbuild.py)."""
+    if target.is_file():
+        return True
+    if target.with_name(target.name + ".js").is_file() or target.with_name(target.name + ".ts").is_file():
+        return True
+    return target.suffix == ".js" and target.with_suffix(".ts").is_file()
+
+
 def check_manifest(root, kind, rep):
     where = f"{kind}/manifest.json"
     path = root / "manifest.json"
@@ -280,7 +290,7 @@ def check_manifest(root, kind, rep):
         entry = m.get("entry")
         if not entry:
             rep.error(where, "script 모듈에 entry 가 없다")
-        elif not (root / entry).is_file():
+        elif not script_exists(root / entry):
             rep.error(where, f"script 모듈의 entry 파일이 없다: {entry}")
         if "@minecraft/server" not in declared:
             rep.error(where, "script 모듈이 있는데 dependencies 에 @minecraft/server 가 없다")
@@ -381,8 +391,10 @@ def check_scripts(bp, manifest, rep):
     if not sdir.is_dir():
         return
     declared = (manifest or {}).get("_declared", {})
+    server_major = (version_tuple(declared.get("@minecraft/server", "")) or (0,))[0]
     import_re = re.compile(r"""(?:\bimport|\bexport)\s+(?:[^'"`;]*?\bfrom\s+)?["']([^"']+)["']""")
-    for path in sorted(sdir.rglob("*.js")):
+    sources = [p for p in sdir.rglob("*") if p.suffix in (".js", ".ts") and not p.name.endswith(".d.ts")]
+    for path in sorted(sources):
         where = f"BP/{path.relative_to(bp).as_posix()}"
         text = read_text(path, rep, where)
         if text is None:
@@ -393,13 +405,15 @@ def check_scripts(bp, manifest, rep):
                 if spec not in declared:
                     rep.error(where, f"{spec} 를 불러오는데 manifest.json dependencies 에 없다")
             elif spec.startswith("."):
-                target = (path.parent / spec)
-                if not target.is_file():
-                    hint = " (확장자 .js 까지 써야 한다)" if target.with_name(target.name + ".js").is_file() else ""
-                    rep.error(where, f"불러오는 파일이 없다: {spec}{hint}")
+                if not script_exists(path.parent / spec):
+                    rep.error(where, f"불러오는 파일이 없다: {spec}")
         for rule in BASELINE["beta_only_api"]:
             if rule["pattern"] in code:
                 rep.error(where, f"{rule['pattern']} — 베타 전용 API. {rule['이유']}")
+        if server_major >= 2:
+            for rule in BASELINE.get("removed_in_v2", []):
+                if rule["pattern"] in code:
+                    rep.error(where, f"{rule['pattern']} — @minecraft/server 2.x 에 없다. {rule['이유']}")
 
 
 def check_refs(bp, functions, scenes, refs, rep):

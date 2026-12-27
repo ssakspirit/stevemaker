@@ -3,7 +3,7 @@
 
   python tools/sm.py doctor                 설치 상태(Regolith, 게임 폴더) 확인
   python tools/sm.py new <id> [--title 제목] [--ns 이름공간] [--author 이름]
-  python tools/sm.py check <id>             검증만(게임 폴더는 건드리지 않음)
+  python tools/sm.py check <id>             검증과 타입 검사만(게임 폴더는 건드리지 않음)
   python tools/sm.py check --bp <폴더> [--rp <폴더>]   저장소 밖의 팩 검증
   python tools/sm.py run <id> [프로필]      검증 → 게임 개발 팩 폴더로 내보내기
   python tools/sm.py watch <id> [프로필]    파일이 바뀔 때마다 run
@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORLDS = ROOT / "worlds"
 TEMPLATE = ROOT / "templates" / "world"
 sys.path.insert(0, str(ROOT / "tools"))
+import tsbuild  # noqa: E402
 import validate  # noqa: E402
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -139,6 +140,18 @@ def cmd_doctor(_):
     print(f"베드락     {bedrock_path() or '찾지 못함'}")
     base = validate.BASELINE["script_modules"]["@minecraft/server"]
     print(f"기준선     @minecraft/server {base['max_verified']} — {base['근거']}")
+    node = shutil.which("node")
+    ts = tsbuild.installed_version("typescript")
+    if not node:
+        print("TypeScript Node.js 없음 — .ts 로 쓴 월드를 내보내려면 https://nodejs.org 에서 설치")
+    elif not ts:
+        print("TypeScript 설치 안 됨 — 저장소 루트에서 npm install")
+    else:
+        print(f"TypeScript {ts}")
+        for name, mod in validate.BASELINE["script_modules"].items():
+            have = tsbuild.installed_version(name)
+            mark = "" if have == mod["max_verified"] else f"  ← 기준선 {mod['max_verified']} 과 다르다(package.json 을 맞추고 npm install)"
+            print(f"           타입 정의 {name} {have or '없음'}{mark}")
     worlds = sorted(p.name for p in WORLDS.iterdir() if (p / "config.json").is_file()) if WORLDS.is_dir() else []
     print(f"월드       {', '.join(worlds) or '(없음)'}")
 
@@ -195,8 +208,10 @@ def cmd_new(a):
         die(f"worlds/{a.id} 가 이미 있다")
     copy_template(wdir, template_values(a.id, a.title or a.id, ns, a.author))
     print(f"만듦: worlds/{a.id}  (이름공간 {ns})")
-    rep = validate.validate(*pack_dirs(wdir))
+    bp, rp = pack_dirs(wdir)
+    rep = validate.validate(bp, rp)
     validate.print_report(rep)
+    tsbuild.report(bp, emit=False)
     print(f"다음: python tools/sm.py run {a.id}")
 
 
@@ -209,7 +224,8 @@ def cmd_check(a):
         die("월드 id 나 --bp <폴더> 를 준다")
     rep = validate.validate(bp, rp)
     validate.print_report(rep)
-    sys.exit(1 if rep.count("오류") or (a.strict and rep.count("경고")) else 0)
+    types_failed = tsbuild.report(bp, emit=False)
+    sys.exit(1 if rep.count("오류") or (a.strict and rep.count("경고")) or types_failed else 0)
 
 
 def cmd_run(a):

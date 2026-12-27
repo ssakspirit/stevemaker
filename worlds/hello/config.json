@@ -11,12 +11,14 @@
     "dataPath": "./packs/data",
     "filterDefinitions": {
       "validate": { "runWith": "python", "script": "../../tools/validate.py" },
+      "tsc": { "runWith": "python", "script": "../../tools/tsbuild.py" },
       "stamp": { "runWith": "python", "script": "../../tools/stamp.py" }
     },
     "profiles": {
       "default": {
         "filters": [
           { "filter": "validate" },
+          { "filter": "tsc" },
           { "filter": "stamp" }
         ],
         "export": [

@@ -1,0 +1,10 @@
+{
+  "name": "stevemaker",
+  "private": true,
+  "description": "타입 검사와 컴파일에 쓰는 개발 도구. @minecraft/* 버전은 tools/baseline.json 의 기준선과 같게 둔다.",
+  "devDependencies": {
+    "@minecraft/server": "2.4.0",
+    "@minecraft/server-ui": "2.0.0",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,6 +1,7 @@
 // 공통 부품: 오류 보고, 명령 → 스크립트 연결. @minecraft/server __SERVER_VERSION__ (stable 전용).
-// 여기 쓴 API 는 모두 에듀에서 돌아가는 기존 팩(빛누리·독도)에서 쓰던 것이다. 새 API 를 넣을 때는 docs/facts.md 의 절차로 stable 인지 확인한다.
-import { world, system } from "@minecraft/server";
+// 2.x 에서는 스크립트가 월드보다 먼저 불러와진다. 파일 맨 바깥에서는 이벤트 구독과 system.run* 만 하고,
+// world 를 만지는 일은 이벤트 안이나 world.afterEvents.worldLoad 뒤에서 한다. 새 API 는 docs/facts.md 의 절차로 stable 인지 확인한다.
+import { world, system, type Entity, type Player } from "@minecraft/server";
 
 export const NS = "__NS__";
 export const BUILD = "__SM_BUILD__";   // 내보낼 때 '팩 버전 · 빌드 시각' 으로 바뀐다(tools/stamp.py)
@@ -10,7 +11,7 @@ export const BUILD = "__SM_BUILD__";   // 내보낼 때 '팩 버전 · 빌드 �
 let shown = 0;
 export let lastError = "";
 
-export function report(where, e) {
+export function report(where: string, e: unknown): void {
   lastError = `${where}: ${e}`;
   if (shown >= 3) return;
   shown++;
@@ -23,15 +24,17 @@ export function report(where, e) {
 }
 
 // 명령을 친 사람에게만 답한다(명령 블록·함수에서 왔으면 모두에게).
-export function reply(src, msg) {
-  if (src && src.typeId === "minecraft:player") src.sendMessage(msg);
+export function reply(src: Entity | undefined, msg: string): void {
+  if (src && src.typeId === "minecraft:player") (src as Player).sendMessage(msg);
   else world.sendMessage(msg);
 }
 
 // 게임 안 명령 /scriptevent __NS__:<name> [내용] 을 받으면 fn(친 사람, 내용) 을 부른다.
 // 채팅 명령(chatSend)은 베타 전용이라 쓰지 않는다.
-const handlers = {};
-export function command(name, fn) {
+type Handler = (src: Entity | undefined, message: string) => void;
+const handlers: Record<string, Handler> = {};
+
+export function command(name: string, fn: Handler): void {
   handlers[name] = fn;
 }
 

@@ -5,14 +5,25 @@
 
   "script_modules": {
     "@minecraft/server": {
-      "max_verified": "1.19.0",
-      "근거": "에듀 1.26.34 에서 실측(2026-12-20, 빛누리 BP). 이보다 높은 버전은 에듀에서 실측한 뒤 올린다."
+      "max_verified": "2.4.0",
+      "근거": "에듀 1.26.34 에서 실측(2026-12-27, Village Square 월드가 실험 기능 없이 동작). 이보다 높은 버전은 에듀에서 실측한 뒤 올린다."
+    },
+    "@minecraft/server-ui": {
+      "max_verified": "2.0.0",
+      "근거": "에듀 1.26.34 에서 실측(2026-12-27, Village Square 월드가 이 모듈에 의존한 채 동작)."
     }
   },
 
   "beta_only_api": [
     { "pattern": "chatSend", "이유": "world.beforeEvents/afterEvents.chatSend 는 stable 채널에 없음(공식 문서 2026-07-15 확인). 대안: /scriptevent + system.afterEvents.scriptEventReceive" },
     { "pattern": "beforeEvents.playerPlaceBlock", "이유": "before 만 실험 전용. 대안: world.afterEvents.playerPlaceBlock" }
+  ],
+
+  "removed_in_v2_설명": "manifest 가 @minecraft/server 2.x 를 선언했을 때만 검사한다. 1.x 팩에서는 그대로 쓸 수 있다.",
+  "removed_in_v2": [
+    { "pattern": "runCommandAsync", "이유": "2.0.0 에서 없어짐(공식 changelog). 대안: runCommand" },
+    { "pattern": "worldInitialize", "이유": "2.0.0 에서 없어짐(공식 문서 Scripting V2 Overview). 대안: world.afterEvents.worldLoad, 등록은 system.beforeEvents.startup" },
+    { "pattern": ".isValid()", "이유": "2.0.0 에서 함수가 속성으로 바뀜(공식 changelog). 대안: 괄호 없이 .isValid" }
   ],
 
   "dialogue_banned_colors": ["a", "b", "d", "e", "f", "6", "7"],
