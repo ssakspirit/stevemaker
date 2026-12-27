@@ -34,7 +34,7 @@
 
 ```
 .claude-plugin/      plugin.json(플러그인), marketplace.json(배포처)
-skills/              stevemaker(작업 절차, references/story.md 는 대화·연출), minecraft-scriptapi-verify(Script API 확인 절차)
+skills/              stevemaker(작업 절차, references/story.md 는 대화·연출, world.md 는 큰 월드 고치기·배포·대회 진행), minecraft-scriptapi-verify(Script API 확인 절차)
 tools/sm.py          명령줄 도구
 tools/game.py        게임 폴더에서 에디션·팩·월드 찾기(읽기만)
 tools/validate.py    검증기

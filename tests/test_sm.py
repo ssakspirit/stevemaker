@@ -110,6 +110,12 @@ class GameFolder(unittest.TestCase):
             cells = [json.loads(start), *json.loads(answers), *json.loads(yellow or "[]")]
             self.assertTrue(all(1 <= n <= 6 for cell in cells for n in cell))
             self.assertNotIn(json.loads(start), json.loads(answers))
+        # 모둠 대결: 문제마다 고를 것 셋이 서로 다르고, 답을 보여 줄 때의 까닭이 있다
+        table = (bp / "scripts/quiz.ts").read_text(encoding="utf-8")
+        quizzes = re.findall(r'\{ text: "(.+?)", choices: (\[.+?\]), why: "(.+?)" \}', table)
+        self.assertEqual(len(quizzes), table.count("why: \""))
+        for _, choices, _ in quizzes:
+            self.assertEqual(len(set(json.loads(choices))), 3)
         # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]
@@ -140,6 +146,14 @@ class GameFolder(unittest.TestCase):
         js.write_text("// 내가 쓴 것\n", encoding="utf-8")
         self.assertIn("사람이 쓴", self.sm("build", "sea", ok=False))
         self.assertEqual(js.read_text(encoding="utf-8"), "// 내가 쓴 것\n")
+
+    def test_area_schedule_is_noted(self):
+        self.new()
+        functions = self.bp / "functions"
+        (functions / "far.mcfunction").write_text("say 도착\n", encoding="utf-8")
+        self.assertNotIn("on_area_loaded", self.sm("check", "sea"))
+        (functions / "wait.mcfunction").write_text("schedule on_area_loaded add 0 0 0 1 1 1 far\n", encoding="utf-8")
+        self.assertIn("on_area_loaded", self.sm("check", "sea"))  # 참고일 뿐 멈추지 않는다
 
     def test_sync_protects_other_edition(self):
         self.new()

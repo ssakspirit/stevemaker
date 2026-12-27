@@ -188,6 +188,7 @@ class Refs:
         self.scenes = []
         self.structures = []
         self.commands = {}  # 명령 이름 → [위치]
+        self.area_schedules = []  # schedule on_area_loaded 를 쓴 위치
 
 
 def analyze_command(cmd, where, refs):
@@ -215,6 +216,7 @@ def analyze_command(cmd, where, refs):
             refs.functions.append((where, arg[2]))
         elif arg[0].lower() == "on_area_loaded" and arg[1].lower() == "add":
             refs.functions.append((where, arg[-1]))
+            refs.area_schedules.append(where)
 
 
 # ---------------------------------------------------------------- 검사
@@ -431,6 +433,9 @@ def check_refs(bp, functions, scenes, refs, rep):
             continue
         if not (bp / "structures" / ns / f"{short}.mcstructure").is_file():
             rep.warn(where, f"팩에 없는 구조물: {name} (structures/{ns}/{short}.mcstructure)")
+    if refs.area_schedules:
+        rep.note(refs.area_schedules[0], "schedule on_area_loaded 가 든 함수는 에듀에서 불러와지지 않은 적이 있다 — "
+                 f"/function 으로 불러 보아 확인한다. {len(refs.area_schedules)}곳에서 씀")
     known = set(BASELINE["bedrock_commands"])
     for name in sorted(refs.commands):
         if name not in known and name.isalpha():

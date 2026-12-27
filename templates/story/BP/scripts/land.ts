@@ -28,6 +28,26 @@ export function lineUp(player: Player, count: number, size: number): Spot[] {
   });
 }
 
+// ---- 네모 안의 자리. 앞 왼쪽 모서리에서 오른쪽으로 u, 앞쪽(만들 때 보던 쪽)으로 v 칸
+
+export interface Frame { fx: number; fz: number; y: number }  // 보던 쪽과 바닥 블록 높이
+
+// 오른쪽 방향은 앞쪽 방향을 오른쪽으로 돌린 것이다.
+function corner({ fx, fz }: Frame, spot: Spot, size: number): { x: number; z: number; rx: number; rz: number } {
+  const rx = 0 - fz, rz = fx;
+  return { x: spot.x + (rx + fx < 0 ? size : 0), z: spot.z + (rz + fz < 0 ? size : 0), rx, rz };
+}
+
+export function spotIn(f: Frame, spot: Spot, size: number, u: number, v: number): Vector3 {
+  const c = corner(f, spot, size);
+  return { x: c.x + c.rx * u + f.fx * v, y: f.y + 1, z: c.z + c.rz * u + f.fz * v };
+}
+
+export function offsetIn(f: Frame, spot: Spot, size: number, at: { x: number; z: number }): { u: number; v: number } {
+  const c = corner(f, spot, size), dx = at.x - c.x, dz = at.z - c.z;
+  return { u: dx * c.rx + dz * c.rz, v: dx * f.fx + dz * f.fz };
+}
+
 // ---- 겹치지 않게: 땅을 빌린 쪽이 지금 쓰는 자리를 알려 준다.
 
 const borrowed: (() => Area[])[] = [];

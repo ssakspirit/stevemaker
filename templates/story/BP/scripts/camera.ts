@@ -18,9 +18,15 @@ export interface TimedShot extends Shot {
 const KEY = `${NS}:camera`;
 const LOCKED = [InputPermissionCategory.Movement, InputPermissionCategory.Camera];
 const playing = new Set<string>();
+const skipping = new Set<string>();
 
 export function isPlaying(player: Player): boolean {
   return playing.has(player.id);
+}
+
+// 보여 주던 장면을 그만두고 끝낸다. 되돌리는 일은 play 가 한다.
+export function skipPlay(player: Player): void {
+  if (playing.has(player.id)) skipping.add(player.id);
 }
 
 export function shoot(player: Player, shot: Shot): void {
@@ -44,23 +50,25 @@ export function release(player: Player): void {
 export async function play(player: Player, shots: TimedShot[]): Promise<void> {
   if (playing.has(player.id) || shots.length === 0) return;
   playing.add(player.id);
+  const on = (): boolean => player.isValid && !skipping.has(player.id);
   try {
     hideHud(player);
     player.setDynamicProperty(KEY, "locked");
     for (const what of LOCKED) player.inputPermissions.setPermissionCategory(what, false);
     for (const shot of shots) {
       shoot(player, shot);
-      await system.waitTicks(Math.round((shot.ease ?? 0) * 20));
-      for (let left = shot.seconds * 20; left > 0 && player.isValid; left -= 20) {
+      for (let left = Math.round((shot.ease ?? 0) * 20); left > 0 && on(); left -= 10) await system.waitTicks(Math.min(10, left));
+      for (let left = shot.seconds * 20; left > 0 && on(); left -= 10) {
         if (shot.text) player.onScreenDisplay.setActionBar(shot.text);
-        await system.waitTicks(Math.min(20, left));
+        await system.waitTicks(Math.min(10, left));
       }
-      if (!player.isValid) return;
+      if (!on()) return;
     }
   } catch (e) {
     report("컷신", e);
   } finally {
     playing.delete(player.id);
+    skipping.delete(player.id);
     if (player.isValid) {
       release(player);
       showHud(player);
@@ -76,4 +84,4 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     report("카메라 되돌리기", e);
   }
 });
-world.afterEvents.playerLeave.subscribe(({ playerId }) => { playing.delete(playerId); });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => { playing.delete(playerId); skipping.delete(playerId); });

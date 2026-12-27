@@ -2,6 +2,7 @@
 import { system, world, type Entity, type Player } from "@minecraft/server";
 import { report } from "./core.js";
 import { dialogue, isBusy, startDialogue } from "./dialogue.js";
+import { isMatching } from "./match.js";
 import { ISLANDS, foundBy, markFound, stageOf, type Island } from "./progress.js";
 import { WORDS } from "./words.js";
 
@@ -40,6 +41,7 @@ dialogue<Island>({
 
 world.afterEvents.worldLoad.subscribe(() => {
   system.runInterval(() => {
+    if (isMatching()) return; // 달리는 중에 설명이 열리지 않게
     for (const player of world.getAllPlayers()) {
       try {
         if (stageOf(player) !== "signs" || isBusy(player)) continue;

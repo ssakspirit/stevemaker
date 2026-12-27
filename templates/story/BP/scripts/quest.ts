@@ -5,6 +5,7 @@ import { boardGoal, boardTarget, boardText, ROBOT } from "./boards.js";
 import { isBusy } from "./dialogue.js";
 import { guideTo } from "./guide.js";
 import { GIFT, HANEUL, HANEUL_NAME } from "./haneul.js";
+import { matchText } from "./match.js";
 import { ahead } from "./place.js";
 import { ISLANDS, foundBy, setStage, stageOf } from "./progress.js";
 import { SIGN, SIGN_NAMES, islandOf, unread } from "./signs.js";
@@ -22,8 +23,8 @@ const wallFor = (player: Player): Entity | undefined => (carvedBy(player) >= WOR
 const keeperFor = (player: Player): Entity | undefined => (choiceOf(player) ? undefined : nearest(player, KEEPER));
 
 export function goalText(player: Player): string | undefined {
-  const problem = boardText(player); // 문제판 앞에서는 어느 단계든 문제를 보인다
-  if (problem) return problem;
+  const now = matchText() ?? boardText(player); // 대결하는 동안과 문제판 앞에서는 어느 단계든 그 글을 보인다
+  if (now) return now;
   switch (stageOf(player)) {
     case "meet": return `§6${HANEUL_NAME}에게 말 걸기`;
     case "signs": return `§6섬 표지판 찾기 §f${foundBy(player).length} / ${ISLANDS.length}`;
@@ -35,7 +36,7 @@ export function goalText(player: Player): string | undefined {
 }
 
 function goalTarget(player: Player): Entity | undefined {
-  if (boardText(player)) return undefined;
+  if (matchText() ?? boardText(player)) return undefined;
   switch (stageOf(player)) {
     case "meet":
     case "back": return nearest(player, HANEUL);
@@ -134,7 +135,7 @@ command("tidal", (src) => {
   removeModels(); // 앞서 만든 모형 위를 땅으로 보지 않게 먼저 치운다
   removeAll(player, [KEEPER]);
   const at = ahead(player, 18);
-  if (!buildModels(player.dimension, { ...at, y: at.y - 1 })) return reply(player, "§c모둠 터나 문제판과 겹친다. 다른 곳에서 다시 한다.");
+  if (!buildModels(player.dimension, { ...at, y: at.y - 1 })) return reply(player, "§c모둠 터나 문제판, 대결장과 겹친다. 다른 곳에서 다시 한다.");
   put(player, KEEPER, KEEPER_NAME, ahead(player, 3));
   reply(player, `§a갯벌 모형과 ${KEEPER_NAME}를 세웠다. 원래 땅은 /scriptevent __NS__:remove 로 되돌린다.`);
 });

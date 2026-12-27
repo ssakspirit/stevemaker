@@ -152,7 +152,7 @@ export function buildPlots(player: Player, count: number, inner: number): string
   const list = lineUp(player, count, size).map((spot): Plot => ({ ...spot, state: "closed" }));
   const plots: Plots = { dim: player.dimension.id, y: Math.floor(player.location.y) - 1, size, list };
   if (!ready(plots)) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
-  if (!isFree(plots.dim, list, size)) return "문제판과 겹친다. 다른 곳에서 다시 한다";
+  if (!isFree(plots.dim, list, size)) return "문제판이나 대결장과 겹친다. 다른 곳에서 다시 한다";
 
   const dimension = player.dimension;
   for (let i = 0; i < count; i++) {

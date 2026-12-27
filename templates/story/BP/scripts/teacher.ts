@@ -5,9 +5,13 @@ import { asPlayer, command, report } from "./core.js";
 import { boardCount, boardFront, boardReport, boardSummary, buildBoards, clearBoards, moveBoard } from "./boards.js";
 import { goal, restartScore, score, setGoal } from "./fund.js";
 import { ahead } from "./place.js";
+import {
+  buildField, clearField, hasField, isIntro, isMatching, lastResult, matchState, skipIntro, startMatch, stopMatch,
+} from "./match.js";
 import { buildPlots, clearPlots, closePlots, openPlots, plotCount } from "./plots.js";
 import { PROBLEMS } from "./problems.js";
 import { minutesAtStage, nextStage } from "./progress.js";
+import { QUIZ } from "./quiz.js";
 import { goalText, resetPlayer } from "./quest.js";
 import { clearRoads, isRecording, startRecording, stopRecording } from "./roads.js";
 import { SOUNDS, addZone, removeZone, type SoundKind } from "./sounds.js";
@@ -71,6 +75,7 @@ function open(teacher: Player): Promise<void> {
     ])],
     [`학급 점수와 모둠 터\n${score()} / ${goal()}점 · 터 ${plotCount()}개`, () => plots(teacher)],
     [`모둠 문제판\n${boardCount() ? `판 ${boardCount()}개 · 문제 ${PROBLEMS.length}개` : "아직 없음"}`, () => boards(teacher)],
+    [`모둠 대결\n${isMatching() ? "하는 중" : hasField() ? "대결장 있음" : "아직 없음"}`, () => contest(teacher)],
     ["배경 소리", () => sounds(teacher)],
   ]);
 }
@@ -153,6 +158,53 @@ function board(teacher: Player, i: number): Promise<void> {
     ["다음 문제로 넘기기", move("next")],
     ["첫 문제부터 다시", move("start")],
     ["뒤로", () => boards(teacher)],
+  ]);
+}
+
+function contest(teacher: Player): Promise<void> {
+  const say = (problem: string | undefined, done?: string): void => {
+    if (problem) teacher.sendMessage(`§c${problem}.`);
+    else if (done) teacher.sendMessage(done);
+  };
+  if (isMatching()) {
+    return menu(teacher, "모둠 대결", matchState(), [
+      ...(isIntro() ? [["설명 건너뛰기", () => skipIntro()] satisfies Choice] : []),
+      ["지금 점수로 끝내기", () => stopMatch("judge")],
+      ["없던 일로 하고 멈추기", () => stopMatch("cancel")],
+    ]);
+  }
+  const last = lastResult();
+  const result: Choice[] = last ? [["지난 대결 결과", () => menu(teacher, "지난 대결 결과", last, [["뒤로", () => contest(teacher)]])]] : [];
+  if (!hasField()) {
+    return menu(teacher, "모둠 대결", "보고 있는 쪽 앞에 가로세로 19칸짜리 대결장을 만듭니다. 원래 땅은 치울 때 되돌립니다.", [
+      ["대결장 만들기", async () => {
+        let teams = teamCount();
+        if (teams < 2) {
+          const answer = await show(teacher, new ModalFormData().title("대결장 만들기").slider("모둠 수", 2, 6, { defaultValue: 2 }));
+          const value = answer?.formValues?.[0];
+          if (typeof value !== "number") return;
+          teams = value;
+        }
+        say(buildField(teacher, teams), "§a대결장을 만들었다. 교사 메뉴의 모둠 대결에서 시작한다.");
+      }],
+      ...result,
+      ["뒤로", () => open(teacher)],
+    ]);
+  }
+  return menu(teacher, "모둠 대결", "문제를 보고 답 칸으로 달려가는 대결입니다. 모둠이 모두 맞히면 3점, 절반 이상이면 2점, 한 명이라도 맞히면 1점입니다.", [
+    ["대결 시작", async () => {
+      const answer = await show(teacher, new ModalFormData().title("대결 시작")
+        .slider("문제 수", 1, QUIZ.length, { defaultValue: Math.min(5, QUIZ.length) })
+        .slider("한 문제에 줄 시간(초)", 10, 40, { valueStep: 5, defaultValue: 15 })
+        .toggle("나도 함께 하기", { defaultValue: world.getAllPlayers().length === 1 }));
+      const [count, seconds, join] = answer?.formValues ?? [];
+      if (typeof count !== "number" || typeof seconds !== "number") return;
+      say(startMatch(teacher, { count, seconds, join: join === true }));
+    }],
+    share(teacher),
+    ...result,
+    ["대결장 치우기", () => say(clearField(), "대결장을 치우고 땅을 되돌렸다.")],
+    ["뒤로", () => open(teacher)],
   ]);
 }
 

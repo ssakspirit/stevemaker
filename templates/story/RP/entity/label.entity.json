@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:label",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/__NS___outline"
+      },
+      "geometry": {
+        "default": "geometry.__NS__.label"
+      },
+      "render_controllers": [
+        "controller.render.__NS___guide"
+      ]
+    }
+  }
+}

@@ -100,6 +100,25 @@
 | `root_panel` 에 `hud_title_text_factory` 를 하나 더 넣으면 타이틀을 다른 자리에 그릴 수 있다. 앞 두 글자(`'%.2s' * #hud_title_text_string`)로 가려내 구석 알림으로 쓴다 | `popup.ts`. 방식은 체스 월드에서 배우고 글과 화면은 새로 만들었다. 부제는 `#hud_subtitle_text_string` |
 | 판의 블록을 눌러 칸을 고르고(`playerInteractWithBlock`, `entityHitBlock`), 1틱마다 `teleport` 해 로봇을 칸 따라 옮긴다 | `boards.ts`. 맨손인지, 크리에이티브인지 모험인지는 나누어 보고받지 않았다. 혼자 확인 |
 | 상자 UV 의 윗면은 앞(-z)에 선 사람에게 바로 읽힌다. 14칸 길이의 납작한 모형으로 바닥에 숫자를 깐다 | `rim` 엔티티 |
+| 점수판을 `world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar)` 로 화면 오른쪽에 띄우고, 이름(글자)만으로 모둠 점수를 올린다. 이름에 색 기호를 넣는다 | `match.ts`. 사용자가 한 판을 해 보고 "잘 된다"고 함. 여러 학생이 함께 한 것은 아직 없다 |
+| 상자가 없는 빈 모형에 `minecraft:nameable` 의 `always_show` 를 켠 엔티티를 두고 `nameTag` 로 글자를 띄운다 | `label` 엔티티, `match.ts`. 위와 같음. 글자가 읽기 쉬운지는 따로 보고받지 않았다 |
+| 컷신을 도중에 그만두게 하기(`skipPlay`), `fireworks_rocket` 을 `spawnEntity` 로 쏘기 | `camera.ts`, `match.ts`. 위와 같음. 둘을 따로 보고받지는 않았다 |
+
+## 어전대회 작업 기록 (에듀, 2026-10~11)
+
+「경복궁 어전대회」 월드를 만들 때 남긴 작업 기록(그 저장소의 CLAUDE.md, 커밋 글, 작업 메모)에서 2026-12-27 에 옮겼다. 게임 버전은 기록에 없다. 여기서 다시 재지는 않았다. 쓰는 법은 [world.md](../skills/stevemaker/references/world.md).
+
+| 사실 | 근거 |
+|---|---|
+| 고친 리소스 팩의 UUID 가 원작과 같으면, 원작을 해 본 기기는 팩을 받지 않고 원작 그림을 보인다. 새 UUID 로 고쳤다 | 일부 접속자에게서 나타나 고침, 2026-10-19. 고친 뒤 다시 확인했는지는 기록에 없다 |
+| `playsound` 가 들리는 거리는 명령의 음량과 최소 음량이 정한다. 음량 1 은 16칸쯤. 소리 정의의 `is3D: false`, `min_distance`·`max_distance` 는 효과가 없었다 | 게임 안 시험, 2026-10-19 |
+| `execute as @a run playsound … @a` 는 사람 수만큼 겹쳐 울린다 | 명령을 읽고 판단해 고침, 2026-10-19 |
+| `schedule on_area_loaded` 가 든 함수는 불러와지지 않았다. 다른 개발 팩(`bp0`)에도 이 명령이 있어, 언제나 그런지는 모른다 | 2026-10-04 |
+| `/structure load` 는 불러오지 않은 곳에서 조용히 실패한다. 120칸쯤 떨어진 조각이 빠졌다 | 2026-10-04 |
+| 게임이 켜져 있는 동안 불러온 구조물을 기억한다. 같은 이름으로 고친 조각을 놓으면 옛것이 놓인다(11칸 어긋남) | 2026-10-04 |
+| `event entity … despawn` 은 바로 끝나지 않는다. 같은 틱에 새 엔티티를 `c=1` 로 골라 태그를 붙이면 사라질 엔티티에 붙을 수 있다 | 저장된 월드로 확인, 2026-11-04 |
+| 함수의 한 줄이라도 읽지 못하면 그 함수 전체가 없는 것이 된다. `min_engine_version` 1.20.13 에서 `hasitem={…,quantity=0,slot=…}` 줄이 그랬다 | 콘텐츠 로그, 2026-10-19 |
+| 콘텐츠 로그는 `minecraftpe/options.txt` 의 `content_log_file`·`content_log_gui` 로 켠다 | 2026-10-19 |
 
 ## 아직 확인하지 않은 것
 

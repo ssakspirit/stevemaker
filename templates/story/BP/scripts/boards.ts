@@ -6,7 +6,7 @@ import {
 } from "@minecraft/server";
 import { NS, report } from "./core.js";
 import { contribute, goal, score } from "./fund.js";
-import { borrows, facing, isFree, isLoaded, keepLand, lineUp, placing, restoreLand, ring, type Spot } from "./land.js";
+import { borrows, facing, isFree, isLoaded, keepLand, lineUp, offsetIn, placing, restoreLand, ring, spotIn, type Spot } from "./land.js";
 import { isTeacher, openPlots } from "./plots.js";
 import { popup } from "./popup.js";
 import { PROBLEMS, SIZE, type Cell, type Problem } from "./problems.js";
@@ -62,25 +62,13 @@ const same = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
 
 // ---- 자리 계산. 문제판 앞 왼쪽 모서리에서 오른쪽으로 u, 위쪽으로 v 칸
 
-// 오른쪽 방향은 위쪽 방향을 오른쪽으로 돌린 것이다.
-const axes = (b: Boards): { rx: number; rz: number } => ({ rx: 0 - b.fz, rz: b.fx });
-
-function corner(b: Boards, board: Spot): { x: number; z: number } {
-  const { rx, rz } = axes(b);
-  return { x: board.x + (rx + b.fx < 0 ? WIDE : 0), z: board.z + (rz + b.fz < 0 ? WIDE : 0) };
-}
-
-function spotAt(b: Boards, board: Spot, u: number, v: number): Vector3 {
-  const { rx, rz } = axes(b), c = corner(b, board);
-  return { x: c.x + rx * u + b.fx * v, y: b.y + 1, z: c.z + rz * u + b.fz * v };
-}
+const spotAt = (b: Boards, board: Spot, u: number, v: number): Vector3 => spotIn(b, board, WIDE, u, v);
 
 const center = (b: Boards, board: Spot, [across, up]: Cell): Vector3 => spotAt(b, board, across * TILE, up * TILE);
 
 function cellAt(b: Boards, board: Spot, block: Vector3): Cell | undefined {
-  const { rx, rz } = axes(b), c = corner(b, board);
-  const dx = block.x + 0.5 - c.x, dz = block.z + 0.5 - c.z;
-  const cell: Cell = [Math.floor((dx * rx + dz * rz - 1) / TILE) + 1, Math.floor((dx * b.fx + dz * b.fz - 1) / TILE) + 1];
+  const { u, v } = offsetIn(b, board, WIDE, { x: block.x + 0.5, z: block.z + 0.5 });
+  const cell: Cell = [Math.floor((u - 1) / TILE) + 1, Math.floor((v - 1) / TILE) + 1];
   return cell.every((n) => n >= 1 && n <= SIZE) ? cell : undefined;
 }
 
@@ -142,7 +130,7 @@ export function buildBoards(player: Player, count: number): string | undefined {
   const list = lineUp(player, count, WIDE).map(freshBoard);
   const b: Boards = { dim: dimension.id, y: Math.floor(player.location.y) - 1, ...facing(player), list };
   if (!list.every((board) => isLoaded(dimension, board, b.y, WIDE))) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
-  if (!isFree(b.dim, list, WIDE)) return "모둠 터나 갯벌 모형과 겹친다. 다른 곳에서 다시 한다";
+  if (!isFree(b.dim, list, WIDE)) return "모둠 터나 대결장, 갯벌 모형과 겹친다. 다른 곳에서 다시 한다";
 
   const box = (board: Spot, low: number, high: number): [Vector3, Vector3] =>
     [{ x: board.x, y: b.y + low, z: board.z }, { x: board.x + WIDE - 1, y: b.y + high, z: board.z + WIDE - 1 }];
