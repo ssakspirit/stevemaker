@@ -7,10 +7,10 @@ import {
 import { NS, report } from "./core.js";
 import { contribute, goal, score } from "./fund.js";
 import { borrows, facing, isFree, isLoaded, keepLand, lineUp, offsetIn, placing, restoreLand, ring, spotIn, type Spot } from "./land.js";
-import { isTeacher, openPlots } from "./plots.js";
+import { isTeacher, openPlots, refuse } from "./plots.js";
 import { popup } from "./popup.js";
 import { PROBLEMS, SIZE, type Cell, type Problem } from "./problems.js";
-import { countTeams, nameOfTeam, setTeam, teamOf } from "./teams.js";
+import { countTeams, nameOfTeam, teamOf } from "./teams.js";
 
 export const ROBOT = `${NS}:robot`;
 const RIM = `${NS}:rim`;    // 테두리에 깔리는 숫자
@@ -130,7 +130,7 @@ export function buildBoards(player: Player, count: number): string | undefined {
   const list = lineUp(player, count, WIDE).map(freshBoard);
   const b: Boards = { dim: dimension.id, y: Math.floor(player.location.y) - 1, ...facing(player), list };
   if (!list.every((board) => isLoaded(dimension, board, b.y, WIDE))) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
-  if (!isFree(b.dim, list, WIDE)) return "모둠 터나 대결장, 갯벌 모형과 겹친다. 다른 곳에서 다시 한다";
+  if (!isFree(b.dim, list, WIDE)) return "이미 만들어 둔 다른 자리와 겹친다. 다른 곳에서 다시 한다";
 
   const box = (board: Spot, low: number, high: number): [Vector3, Vector3] =>
     [{ x: board.x, y: b.y + low, z: board.z }, { x: board.x + WIDE - 1, y: b.y + high, z: board.z + WIDE - 1 }];
@@ -155,8 +155,11 @@ export function clearBoards(): boolean {
   if (!b) return true;
   const dimension = world.getDimension(b.dim);
   if (!b.list.every((board) => isLoaded(dimension, board, b.y, WIDE))) return false;
-  for (const type of [ROBOT, RIM, BAR]) for (const entity of dimension.getEntities({ type })) entity.remove();
-  b.list.forEach((board, i) => restoreLand(structure(i), dimension, { x: board.x, y: b.y - 1, z: board.z }));
+  for (const bar of dimension.getEntities({ type: BAR })) bar.remove();
+  b.list.forEach((board, i) => {
+    for (const entity of [...own(b, i, ROBOT), ...own(b, i, RIM)]) entity.remove(); // 로봇은 로봇 작업장에도 있다
+    restoreLand(structure(i), dimension, { x: board.x, y: b.y - 1, z: board.z });
+  });
   save(null);
   laid.clear();
   return true;
@@ -241,15 +244,8 @@ function press(player: Player, block: Vector3): void {
   const board = b.list[i], cell = board && cellAt(b, board, block);
   const problem = board && PROBLEMS[board.at];
   if (!cell || !problem) return;
-  if (!isTeacher(player)) {
-    const team = teamOf(player);
-    if (team === undefined) {
-      setTeam(player, i);
-      player.sendMessage(`§a${nameOfTeam(i)}이 되었다.`);
-    } else if (team !== i) {
-      return say(player, `§c${nameOfTeam(i)} 문제판이에요. 우리는 ${nameOfTeam(team)}이에요`);
-    }
-  }
+  const no = refuse(player, i, "문제판");
+  if (no) return say(player, no);
   if (same(cell, problem.start)) return say(player, "§e로봇이 이미 서 있는 칸이에요");
   busy.add(i);
   answer(b, i, problem, cell, player)

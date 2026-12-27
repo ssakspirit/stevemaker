@@ -116,6 +116,16 @@ class GameFolder(unittest.TestCase):
         self.assertEqual(len(quizzes), table.count("why: \""))
         for _, choices, _ in quizzes:
             self.assertEqual(len(set(json.loads(choices))), 3)
+        # 로봇 가르치기: 예시를 모두 바르게 가르치면 처음 보는 물건을 다 맞힌다(아니면 끝낼 수 없다). 그림도 다 있다
+        table = (bp / "scripts/things.ts").read_text(encoding="utf-8")
+        things = [(side, json.loads(traits)) for side, traits in re.findall(r'side: "(\w+)", traits: (\[.+?\]) \}', table)]
+        teach, unseen = things[:8], things[8:]
+        self.assertEqual(len(unseen), 6)
+        for side, traits in unseen:
+            same = [sum(a == b for a, b in zip(traits, t)) for _, t in teach]
+            self.assertEqual({s for (s, _), n in zip(teach, same) if n == max(same)}, {side}, traits)
+        for n in range(len(things)):
+            self.assertTrue((rp / f"textures/entity/is_card{n}.png").is_file())
         # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]

@@ -8,3 +8,5 @@ entity.__NS__:bar.name=Class score
 entity.__NS__:robot.name=Robot
 entity.__NS__:rim.name=Board numbers
 entity.__NS__:label.name=Match label
+entity.__NS__:card.name=Picture card
+action.__NS__.card=Choose

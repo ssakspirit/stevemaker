@@ -103,6 +103,9 @@
 | 점수판을 `world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar)` 로 화면 오른쪽에 띄우고, 이름(글자)만으로 모둠 점수를 올린다. 이름에 색 기호를 넣는다 | `match.ts`. 사용자가 한 판을 해 보고 "잘 된다"고 함. 여러 학생이 함께 한 것은 아직 없다 |
 | 상자가 없는 빈 모형에 `minecraft:nameable` 의 `always_show` 를 켠 엔티티를 두고 `nameTag` 로 글자를 띄운다 | `label` 엔티티, `match.ts`. 위와 같음. 글자가 읽기 쉬운지는 따로 보고받지 않았다 |
 | 컷신을 도중에 그만두게 하기(`skipPlay`), `fireworks_rocket` 을 `spawnEntity` 로 쏘기 | `camera.ts`, `match.ts`. 위와 같음. 둘을 따로 보고받지는 않았다 |
+| 정수 속성으로 그림 14장 가운데 하나를 고르는 납작한 카드 엔티티를 세우고, 눌러서 상태를 바꾼다. 오른쪽 단추는 `beforeEvents.playerInteractWithEntity`(취소), 왼쪽 단추는 `afterEvents.entityHitEntity`. `minecraft:interact` 의 `interact_text` 를 둔다 | `card` 엔티티, `train.ts`. 2026-12-28 사용자가 해 보고 "잘 된다"고 함. 마우스로 했는지 터치로 했는지는 따로 보고받지 않았다. 여러 학생이 함께 한 것은 아직 없다 |
+| 로봇이 카드를 머리 위에 들고 말풍선 글자와 함께 옮겨 간다(1틱마다 셋을 `teleport`) | `train.ts`. 위와 같음. 말풍선이 읽기 쉬운지는 따로 보고받지 않았다 |
+| `player.inputInfo.lastInputModeUsed` 로 마우스·터치·게임패드에 따라 조작 안내를 바꾼다 | `press.ts`. 월드에서 오류 없이 도는 것까지. 기기마다 맞는 말이 나오는지는 보고받지 않았다 |
 
 ## 어전대회 작업 기록 (에듀, 2026-10~11)
 

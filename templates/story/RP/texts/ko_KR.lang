@@ -8,3 +8,5 @@ entity.__NS__:bar.name=학급 점수
 entity.__NS__:robot.name=로봇
 entity.__NS__:rim.name=문제판 숫자
 entity.__NS__:label.name=대결장 글자
+entity.__NS__:card.name=그림 카드
+action.__NS__.card=고르기

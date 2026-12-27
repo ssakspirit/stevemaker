@@ -18,6 +18,7 @@ import { QUIZ, type Quiz } from "./quiz.js";
 import { countTeams, nameOfTeam, setTeam, teamCount, teamOf } from "./teams.js";
 
 const LABEL = `${NS}:label`;       // 칸 위에 떠 있는 글자. 눈에 보이지 않는 엔티티의 이름이다
+const MINE = "match";              // 대결장 글자에 붙이는 태그. 같은 엔티티를 로봇 작업장도 쓴다
 const BOARD = `${NS}_match`;       // 화면 오른쪽 점수판
 const KEY = `${NS}:field`;
 const LAST = `${NS}:match_last`;   // 지난 대결 결과(교사 메뉴에서 본다)
@@ -88,7 +89,7 @@ export function buildField(player: Player, teams: number): string | undefined {
   if (!spot) return "놓을 자리를 찾지 못했다";
   const f: Field = { ...spot, ...facing(player), y: Math.floor(player.location.y) - 1, dim: dimension.id, teams };
   if (!isHere(f)) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
-  if (!isFree(f.dim, [f], WIDE)) return "모둠 터나 문제판, 갯벌 모형과 겹친다. 다른 곳에서 다시 한다";
+  if (!isFree(f.dim, [f], WIDE)) return "이미 만들어 둔 다른 자리와 겹친다. 다른 곳에서 다시 한다";
   const low = { x: f.x, y: f.y - 1, z: f.z }, high = { x: f.x + WIDE - 1, y: f.y + HIGH, z: f.z + WIDE - 1 };
   keepLand(STRUCTURE, dimension, low, high);
   save(f); // 이다음에 멈춰도 치울 수 있게 먼저 적는다
@@ -128,12 +129,14 @@ function zoneOf(f: Field, player: Player): number | undefined {
 }
 
 function removeLabels(f: Field): void {
-  for (const label of ground(f).getEntities({ type: LABEL })) label.remove();
+  for (const label of ground(f).getEntities({ type: LABEL, tags: [MINE] })) label.remove();
 }
 
 function addLabel(f: Field, u: number, v: number, high: number, text: string): void {
   const spot = at(f, u, v);
-  ground(f).spawnEntity(LABEL, { ...spot, y: spot.y + high }).nameTag = text;
+  const label = ground(f).spawnEntity(LABEL, { ...spot, y: spot.y + high });
+  label.addTag(MINE);
+  label.nameTag = text;
 }
 
 // ---- 대결 한 판

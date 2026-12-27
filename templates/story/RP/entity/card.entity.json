@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:card",
+      "materials": {
+        "default": "__NS___outline_base"
+      },
+      "textures": {
+        "card0": "textures/entity/__NS___card0",
+        "card1": "textures/entity/__NS___card1",
+        "card2": "textures/entity/__NS___card2",
+        "card3": "textures/entity/__NS___card3",
+        "card4": "textures/entity/__NS___card4",
+        "card5": "textures/entity/__NS___card5",
+        "card6": "textures/entity/__NS___card6",
+        "card7": "textures/entity/__NS___card7",
+        "card8": "textures/entity/__NS___card8",
+        "card9": "textures/entity/__NS___card9",
+        "card10": "textures/entity/__NS___card10",
+        "card11": "textures/entity/__NS___card11",
+        "card12": "textures/entity/__NS___card12",
+        "card13": "textures/entity/__NS___card13"
+      },
+      "geometry": {
+        "default": "geometry.__NS__.card"
+      },
+      "render_controllers": [
+        "controller.render.__NS___card"
+      ]
+    }
+  }
+}

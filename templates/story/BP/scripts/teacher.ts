@@ -16,6 +16,7 @@ import { goalText, resetPlayer } from "./quest.js";
 import { clearRoads, isRecording, startRecording, stopRecording } from "./roads.js";
 import { SOUNDS, addZone, removeZone, type SoundKind } from "./sounds.js";
 import { nameOfTeam, setTeam, shareTeams, teamCount, teamName } from "./teams.js";
+import { buildShops, clearShops, restartShop, shopCount, shopFront, shopReport, shopSummary } from "./train.js";
 import { FUTURE_NAMES, choiceOf } from "./tidal.js";
 import { WALL, WORD_COUNT, carvedBy } from "./words.js";
 
@@ -76,6 +77,7 @@ function open(teacher: Player): Promise<void> {
     [`학급 점수와 모둠 터\n${score()} / ${goal()}점 · 터 ${plotCount()}개`, () => plots(teacher)],
     [`모둠 문제판\n${boardCount() ? `판 ${boardCount()}개 · 문제 ${PROBLEMS.length}개` : "아직 없음"}`, () => boards(teacher)],
     [`모둠 대결\n${isMatching() ? "하는 중" : hasField() ? "대결장 있음" : "아직 없음"}`, () => contest(teacher)],
+    [`로봇 가르치기\n${shopCount() ? `작업장 ${shopCount()}개` : "아직 없음"}`, () => shops(teacher)],
     ["배경 소리", () => sounds(teacher)],
   ]);
 }
@@ -158,6 +160,42 @@ function board(teacher: Player, i: number): Promise<void> {
     ["다음 문제로 넘기기", move("next")],
     ["첫 문제부터 다시", move("start")],
     ["뒤로", () => boards(teacher)],
+  ]);
+}
+
+function shops(teacher: Player): Promise<void> {
+  const count = shopCount();
+  if (count === 0) {
+    return menu(teacher, "로봇 가르치기", "모둠마다 로봇 작업장을 하나씩 놓습니다. 로봇은 학생이 가르친 예시와 견주어 처음 보는 물건을 생물과 쓰레기로 나눕니다. 원래 땅은 치울 때 되돌립니다.", [
+      ["작업장 만들기", async () => {
+        const answer = await show(teacher, new ModalFormData().title("작업장 만들기").slider("모둠 수", 1, 6, { defaultValue: teamCount() || 4 }));
+        const value = answer?.formValues?.[0];
+        if (typeof value !== "number") return;
+        const problem = buildShops(teacher, value);
+        teacher.sendMessage(problem ? `§c${problem}.` : `§a로봇 작업장 ${value}개를 만들었다. 먼저 로봇을 눌러 일을 시켜 보게 한다.`);
+      }],
+      ["뒤로", () => open(teacher)],
+    ]);
+  }
+  return menu(teacher, "로봇 가르치기", "모둠을 누르면 예시를 몇 개 가르쳐서 몇 개를 맞혔는지 볼 수 있습니다.", [
+    ...Array.from({ length: count }, (_, i): Choice => [`${nameOfTeam(i)}\n${shopSummary(i)}`, () => shop(teacher, i)]),
+    share(teacher),
+    ["작업장 치우기", () => menu(teacher, "작업장 치우기", "가르친 기록도 함께 사라집니다. 땅은 만들기 전 모습으로 돌아갑니다.", [
+      ["그만두기", () => shops(teacher)],
+      ["치우기", () => teacher.sendMessage(clearShops() ? "로봇 작업장을 치우고 땅을 되돌렸다." : "§c작업장에서 너무 멀다. 가까이 가서 다시 한다.")],
+    ])],
+    ["뒤로", () => open(teacher)],
+  ]);
+}
+
+function shop(teacher: Player, i: number): Promise<void> {
+  return menu(teacher, `${nameOfTeam(i)} 로봇`, shopReport(i), [
+    ["여기로 가기", () => { const at = shopFront(i); if (at) teacher.teleport(at); }],
+    ["처음부터 다시", () => {
+      if (!restartShop(i)) teacher.sendMessage("§c로봇이 일하는 중이다. 끝난 뒤에 다시 한다.");
+      return shops(teacher);
+    }],
+    ["뒤로", () => shops(teacher)],
   ]);
 }
 

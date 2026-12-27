@@ -152,7 +152,7 @@ export function buildPlots(player: Player, count: number, inner: number): string
   const list = lineUp(player, count, size).map((spot): Plot => ({ ...spot, state: "closed" }));
   const plots: Plots = { dim: player.dimension.id, y: Math.floor(player.location.y) - 1, size, list };
   if (!ready(plots)) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
-  if (!isFree(plots.dim, list, size)) return "문제판이나 대결장과 겹친다. 다른 곳에서 다시 한다";
+  if (!isFree(plots.dim, list, size)) return "이미 만들어 둔 다른 자리와 겹친다. 다른 곳에서 다시 한다";
 
   const dimension = player.dimension;
   for (let i = 0; i < count; i++) {
@@ -220,6 +220,17 @@ const granted = new Set<string>(); // 지금 터 안이라 크리에이티브가
 // 스스로 크리에이티브인 사람. 터에 들어와 잠깐 크리에이티브가 된 학생은 아니다.
 export const isTeacher = (player: Player): boolean =>
   player.getGameMode() === GameMode.Creative && player.getDynamicProperty(MODE) === undefined;
+
+// i 번째 모둠 것을 써도 되는가. 모둠이 없으면 그 모둠에 넣는다. 남의 모둠 것이면 까닭을 돌려준다.
+export function refuse(player: Player, i: number, what: string): string | undefined {
+  if (isTeacher(player)) return undefined;
+  const team = teamOf(player);
+  if (team === undefined) {
+    setTeam(player, i);
+    player.sendMessage(`§a${nameOfTeam(i)}이 되었다.`);
+  }
+  return team === undefined || team === i ? undefined : `§c${nameOfTeam(i)} ${what}이에요. 우리는 ${nameOfTeam(team)}이에요`;
+}
 
 // 그 자리가 몇 번째 터인가(테두리 포함)
 function plotAt(dimension: Dimension, at: Vector3): number | undefined {
