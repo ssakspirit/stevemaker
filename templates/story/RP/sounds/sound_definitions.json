@@ -1,0 +1,25 @@
+{
+  "format_version": "1.20.20",
+  "sound_definitions": {
+    "__NS__.sea": {
+      "category": "ambient",
+      "sounds": [
+        {
+          "name": "sounds/__NS__/sea",
+          "stream": true,
+          "is3D": false
+        }
+      ]
+    },
+    "__NS__.forest": {
+      "category": "ambient",
+      "sounds": [
+        {
+          "name": "sounds/__NS__/forest",
+          "stream": true,
+          "is3D": false
+        }
+      ]
+    }
+  }
+}

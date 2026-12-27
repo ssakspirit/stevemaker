@@ -1,9 +1,10 @@
-// 길 안내와 주목 효과: 발 앞에서 목표 쪽으로 흐르는 빛, 목표 위 느낌표, 테두리. 모두 필요한 사람에게만 보인다.
+// 길 안내와 주목 효과: 발 앞에서 목표 쪽으로(찍어 둔 길이 있으면 그 길을 따라) 흐르는 빛, 목표 위 느낌표, 테두리. 모두 필요한 사람에게만 보인다.
 import {
   LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError, MolangVariableMap,
   system, world, type Entity, type Player, type Vector3,
 } from "@minecraft/server";
 import { report } from "./core.js";
+import { route } from "./roads.js";
 
 export interface GuideOptions {
   target: (player: Player) => Entity | undefined; // 이 사람이 지금 가야 할 곳. 없으면 안내하지 않는다
@@ -17,6 +18,7 @@ const LIGHT = "minecraft:balloon_gas_particle";
 
 export function guideTo(options: GuideOptions): void {
   const targets = new Map<string, Entity>();  // 사람 id → 지금 안내하는 목표
+  const ways = new Map<string, Vector3[]>();  // 사람 id → 목표까지 지나갈 점들
   let step = 0;
 
   // 1초마다: 갈 곳을 다시 정하고 테두리와 느낌표를 새로 보인다.
@@ -29,6 +31,7 @@ export function guideTo(options: GuideOptions): void {
       return;
     }
     targets.set(player.id, target);
+    ways.set(player.id, route(player.dimension.id, player.location, target.location));
     player.setPropertyOverrideForEntity(target, options.outline, true);
     const { x, y, z } = target.location;
     dot(player, options.mark, { x, y: y + options.markHeight(target), z });
@@ -39,13 +42,13 @@ export function guideTo(options: GuideOptions): void {
     const target = targets.get(player.id);
     if (!target?.isValid || target.dimension.id !== player.dimension.id) return;
     const from = player.location;
-    const dx = target.location.x - from.x, dz = target.location.z - from.z;
-    const far = Math.hypot(dx, dz);
-    if (far <= NEAR) return;
+    if (Math.hypot(target.location.x - from.x, target.location.z - from.z) <= NEAR) return;
+    const way = ways.get(player.id) ?? [target.location];
+    dropPassed(way, from);
     for (const offset of [0, 3, 6, 9]) {
       const ahead = ((step + offset) % 12) + 1;
-      if (ahead >= far) continue; // 목표를 지나쳐 찍지 않는다
-      dot(player, LIGHT, { x: from.x + (dx / far) * ahead, y: from.y + 0.3, z: from.z + (dz / far) * ahead }, drift());
+      const at = along(from, way, ahead);
+      if (at) dot(player, LIGHT, { x: at.x, y: at.y + 0.3, z: at.z }, drift());
     }
   };
 
@@ -53,7 +56,37 @@ export function guideTo(options: GuideOptions): void {
     system.runInterval(() => each("주목 효과", refresh), 20);
     system.runInterval(() => { step++; each("길 안내", flow); }, 2);
   });
-  world.afterEvents.playerLeave.subscribe(({ playerId }) => { targets.delete(playerId); });
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    targets.delete(playerId);
+    ways.delete(playerId);
+  });
+}
+
+const dist = (a: Vector3, b: Vector3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+// 길을 다시 정하기 전까지 지나온 점은 버린다. 마지막 점(목표)은 남긴다.
+function dropPassed(way: Vector3[], from: Vector3): void {
+  for (;;) {
+    const [first, second] = way;
+    if (!first || !second) return;
+    if (dist(from, first) > 1.5 && dist(from, second) > dist(first, second)) return;
+    way.shift();
+  }
+}
+
+// 길을 따라 far 칸 간 곳. 목표보다 멀면 undefined
+function along(from: Vector3, way: Vector3[], far: number): Vector3 | undefined {
+  let a = from, left = far;
+  for (const b of way) {
+    const d = dist(a, b);
+    if (left < d) {
+      const t = left / d;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+    }
+    left -= d;
+    a = b;
+  }
+  return undefined;
 }
 
 function each(what: string, fn: (player: Player) => void): void {

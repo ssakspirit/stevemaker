@@ -1,0 +1,211 @@
+{
+  "format_version": "1.20.80",
+  "minecraft:npc_dialogue": {
+    "scenes": [
+      {
+        "scene_tag": "tidal.hello",
+        "npc_name": "갯벌 지킴이",
+        "text": "마을 사람들 생각이 둘로 나뉘었어. 갯벌을 메워 땅으로 쓰자는 쪽과 그대로 지키자는 쪽이야.\n두 앞날을 모두 보고 네 생각을 정해 볼래?",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.hello"
+        ],
+        "buttons": [
+          {
+            "name": "메운 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.fill"
+            ]
+          },
+          {
+            "name": "지킨 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.keep"
+            ]
+          },
+          {
+            "name": "다음에 할게",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.fill",
+        "npc_name": "갯벌 지킴이",
+        "text": "갯벌을 메운 뒤야. 밭과 집, 길이 생겨서 농사짓고 살 땅이 넓어졌어.\n그 대신 조개와 게가 살 곳을 잃었고, 쉬어 가던 철새도 떠났지.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.fill"
+        ],
+        "buttons": [
+          {
+            "name": "지킨 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.keep"
+            ]
+          },
+          {
+            "name": "내 생각 정하기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.next"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.keep",
+        "npc_name": "갯벌 지킴이",
+        "text": "갯벌을 지킨 뒤야. 조개를 캐는 사람들이 일하고 철새가 쉬어 가. 갯벌은 더러운 물도 걸러 줘.\n그 대신 집이나 밭으로 쓸 땅은 늘지 않았어.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.keep"
+        ],
+        "buttons": [
+          {
+            "name": "메운 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.fill"
+            ]
+          },
+          {
+            "name": "내 생각 정하기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.next"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.more_fill",
+        "npc_name": "갯벌 지킴이",
+        "text": "잠깐! 메운 뒤의 모습은 아직 보지 않았어.\n둘 다 보고 나서 정해 보자.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.more_fill"
+        ],
+        "buttons": [
+          {
+            "name": "메운 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.fill"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.more_keep",
+        "npc_name": "갯벌 지킴이",
+        "text": "잠깐! 지킨 뒤의 모습은 아직 보지 않았어.\n둘 다 보고 나서 정해 보자.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.more_keep"
+        ],
+        "buttons": [
+          {
+            "name": "지킨 뒤 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.keep"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.choose",
+        "npc_name": "갯벌 지킴이",
+        "text": "너라면 어떻게 할래?\n정답은 없어. 왜 그렇게 생각하는지가 중요해.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.choose"
+        ],
+        "buttons": [
+          {
+            "name": "갯벌 메우기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.chose_fill"
+            ]
+          },
+          {
+            "name": "갯벌 지키기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.chose_keep"
+            ]
+          },
+          {
+            "name": "다시 살펴보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.hello"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.chose_fill",
+        "npc_name": "갯벌 지킴이",
+        "text": "메우기를 골랐구나. 그러면 살 곳을 잃는 생물과 조개 캐던 사람들은 어떻게 도울까?\n지키기를 고른 친구를 찾아 까닭을 나눠 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.chose_fill"
+        ],
+        "buttons": [
+          {
+            "name": "이야기해 볼게",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          },
+          {
+            "name": "다시 생각하기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.choose"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.chose_keep",
+        "npc_name": "갯벌 지킴이",
+        "text": "지키기를 골랐구나. 그러면 땅이 모자란 마을 사람들은 어떻게 도울까?\n메우기를 고른 친구를 찾아 까닭을 나눠 봐.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.chose_keep"
+        ],
+        "buttons": [
+          {
+            "name": "이야기해 볼게",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          },
+          {
+            "name": "다시 생각하기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.choose"
+            ]
+          }
+        ]
+      },
+      {
+        "scene_tag": "tidal.again",
+        "npc_name": "갯벌 지킴이",
+        "text": "다시 왔구나! 친구와 이야기해 보니 어때?\n생각이 바뀌어도 괜찮아.",
+        "on_close_commands": [
+          "/scriptevent __NS__:closed tidal.again"
+        ],
+        "buttons": [
+          {
+            "name": "두 모습 다시 보기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.hello"
+            ]
+          },
+          {
+            "name": "생각 바꾸기",
+            "commands": [
+              "/scriptevent __NS__:talk tidal.choose"
+            ]
+          },
+          {
+            "name": "그대로야, 안녕!",
+            "commands": [
+              "/scriptevent __NS__:talk end"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

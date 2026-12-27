@@ -1,7 +1,7 @@
 // 섬 표지판: 찾는 중인 사람이 가까이 가면 설명이 저절로 열린다. 대사는 dialogue/sign.dialogue.json 에 있다.
 import { system, world, type Entity, type Player } from "@minecraft/server";
 import { report } from "./core.js";
-import { dialogue, isTalking, startDialogue } from "./dialogue.js";
+import { dialogue, isBusy, startDialogue } from "./dialogue.js";
 import { ISLANDS, foundBy, markFound, stageOf, type Island } from "./progress.js";
 
 export const SIGN = "__NS__:sign";
@@ -39,7 +39,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   system.runInterval(() => {
     for (const player of world.getAllPlayers()) {
       try {
-        if (stageOf(player) !== "signs" || isTalking(player)) continue;
+        if (stageOf(player) !== "signs" || isBusy(player)) continue;
         const [sign] = unread(player, NEAR);
         if (sign) startDialogue(player, sign);
       } catch (e) {

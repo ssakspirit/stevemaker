@@ -163,7 +163,7 @@
           {
             "name": "찾으러 갈게!",
             "commands": [
-              "/scriptevent __NS__:talk end"
+              "/scriptevent __NS__:talk haneul.tour"
             ]
           }
         ]

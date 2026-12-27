@@ -2,6 +2,7 @@
 // 게임 안 확인: /scriptevent __NS__:diag  (또는 /function __NS__/info)
 import { BUILD, NS, command, lastError, reply } from "./core.js";
 import "./quest.js";
+import "./teacher.js";
 
 command("diag", (src) => {
   reply(src, `§a[${NS}] 스크립트 동작 중 — ${BUILD}` + (lastError ? `\n§c마지막 오류: ${lastError}` : ""));

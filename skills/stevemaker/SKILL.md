@@ -18,7 +18,7 @@ python "${CLAUDE_PLUGIN_ROOT}/tools/sm.py" --data "${CLAUDE_PLUGIN_DATA}" …
 | 명령 | 하는 일 |
 |---|---|
 | `sm.py world` | 이 월드의 이름, 적용된 팩과 실제 위치. 월드 폴더가 아니면 월드 목록 |
-| `sm.py new <id> --title "제목" --ns <이름공간>` | 개발 팩 폴더에 새 팩(BP·RP) 만들기. `--story` 를 붙이면 대화창·목표·길 안내 견본이 든 채로 |
+| `sm.py new <id> --title "제목" --ns <이름공간>` | 개발 팩 폴더에 새 팩(BP·RP) 만들기. `--story` 를 붙이면 대화창·목표·길 안내·컷신·교사 메뉴 견본이 든 채로 |
 | `sm.py check [팩]` | 검증과 타입 검사만. 아무것도 고치지 않는다 |
 | `sm.py build [팩]` | 검사하고 `.ts` 에서 게임이 읽는 `.js` 만들기 |
 | `sm.py apply <팩>` | 이 월드에 팩 적용. 월드를 닫은 상태에서 |
@@ -77,7 +77,7 @@ PC 에서 명령을 실행할 수 없는 환경(claude.ai 채팅 등)이면 기�
 
 ## 3. 만든다
 
-- **NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신이면 먼저 [references/story.md](references/story.md) 를 읽는다.** 게임에서 확인한 방식과 돌아가는 견본(`templates/story`), 겪은 함정이 있다.
+- **NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메뉴, 배경 소리면 먼저 [references/story.md](references/story.md) 를 읽는다.** 게임에서 확인한 방식과 돌아가는 견본(`templates/story`), 겪은 함정이 있다.
 - 지형·건축물은 게임 안에서 만든다. 여기서 다루는 것은 팩(명령·대화·스크립트·블록·텍스처)이다.
 - 명령으로 되는 것은 mcfunction·dialogue 로, 명령으로 안 되는 것(개인별 표시, 좌표 계산, 대량 작업)만 스크립트로 한다.
 - 뼈대에 없는 API 를 쓸 때는 `minecraft-scriptapi-verify` 스킬로 stable 인지, 추가된 버전이 기준선 이하인지 확인한다.

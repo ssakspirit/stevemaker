@@ -75,12 +75,21 @@ class GameFolder(unittest.TestCase):
             self.assertNotIn("__NS__", path.name)
             if path.suffix == ".png":
                 self.assertTrue(path.read_bytes().startswith(b"\x89PNG"))
+            elif path.suffix == ".ogg":
+                self.assertTrue(path.read_bytes().startswith(b"OggS"))
             elif path.is_file():
                 self.assertNotRegex(path.read_text(encoding="utf-8"), r"__(NS|TITLE|ID)__|smtest", str(path))
-        # 스크립트가 여는 장면과 버튼이 가리키는 장면이 모두 있다
+        # 교사 메뉴에 필요한 모듈을 요구한다
+        modules = [d.get("module_name") for d in json.loads((bp / "manifest.json").read_text(encoding="utf-8"))["dependencies"]]
+        self.assertIn("@minecraft/server-ui", modules)
+        # 스크립트가 트는 소리 파일이 있다
+        sounds = json.loads((rp / "sounds/sound_definitions.json").read_text(encoding="utf-8"))["sound_definitions"]
+        for sound in sounds.values():
+            self.assertTrue((rp / f"{sound['sounds'][0]['name']}.ogg").is_file())
+        # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]
-        tags = {s["scene_tag"] for s in scenes} | {"end"}
+        tags = {s["scene_tag"] for s in scenes} | {"end", "haneul.tour", "tidal.next"}
         for s in scenes:
             self.assertEqual(s["on_close_commands"], [f"/scriptevent is:closed {s['scene_tag']}"])
             for b in s["buttons"]:

@@ -85,7 +85,12 @@
 | 에듀의 왼쪽 아래 컨트롤 팁은 `setHudVisibility` 로 전부 숨겨도 남는다. `ui/hud_screen.json` 의 `left_helpers_edu` 에 `#hotbar_visible` 바인딩을 걸면 핫바와 함께 숨는다 | |
 | 목표 글(`setActionBar`), 구역에 들어가면 대화 열기, 플레이어별 진행 저장(`player.setDynamicProperty`)을 이어 붙인 이야기 한 편이 돈다 | 견본: `templates/story` |
 | `.geo.json` 상자 2개와 코드로 찍은 PNG 로 만든 표지판이 보인다 | |
-| `minecraft:npc` 가 붙은 엔티티는 `nameTag` 를 붙여도 머리 위에 "NPC" 로 보였다 | 생성 직후 이름이 덮이는 것으로 짐작. 다시 붙이는 처리를 넣었고 게임 확인 전 |
+| `minecraft:npc` 가 붙은 엔티티는 `nameTag` 를 붙여도 머리 위에 "NPC" 로 보였다 | 생성 직후 이름이 덮이는 것으로 짐작. 1초마다 보고 다시 붙이면(`fixNames`) 제 이름으로 나온다 |
+| `player.camera.setCamera("minecraft:free", { location, facingLocation, easeOptions })` 로 얼굴 비추기와 컷신이 되고, `camera.clear()` 로 돌아온다. `inputPermissions.setPermissionCategory` 로 그동안 이동·시점을 잠근다 | `camera.ts` |
+| `/scriptevent` 로 부른 `ActionFormData` 창이 열린다. 채팅창이 닫히기 전이면 `UserBusy` 로 취소되므로 다시 연다 | `teacher.ts`, server-ui 2.0.0. 취소되는 것은 공식 문서로 알고 넣은 처리 |
+| 걸은 자리를 점으로 이어 월드 속성에 저장하고, 가장 짧은 길을 따라 빛이 흐르게 할 수 있다 | `roads.ts`. 혼자 짧은 길로만 확인. 긴 길과 여러 명의 부담은 재 보지 않았다 |
+| `BlockPermutation.resolve` 와 `setBlockPermutation` 으로 25×11칸 모형을 세우고, `structureManager.createFromWorld` 로 저장한 원래 땅을 `place` 로 되돌린다 | `tidal.ts` |
+| RP `sounds/` 의 한 채널 `.ogg` 가 `sound_definitions.json`(1.20.20)과 `player.playSound` 로 들린다 | `sounds.ts` |
 
 ## 아직 확인하지 않은 것
 
@@ -94,7 +99,7 @@
 - `sm.py mcworld` 로 묶은 파일을 게임에서 가져올 수 있는지.
 - 개발 팩과 월드 안 사본의 버전이 다를 때 게임이 어느 쪽을 쓰는지.
 - 베드락이 월드를 열고 있을 때도 `db/` 의 파일이 잠기는지. 확인할 때까지 베드락 월드에서는 게임이 켜져 있으면 사용자에게 월드를 닫았는지 묻는다.
-- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `MessageFormData` 창, 구조물 배치, 카메라)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
+- Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`, `MessageFormData` 창)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
 - `@minecraft/server` 2.5.0 이상과 `@minecraft/server-ui` 2.1.0 이상의 에듀 지원 여부.
 - `/function` 으로 부른 `scriptevent` 의 `sourceEntity` 가 그 플레이어로 오는지(아니면 답이 모두에게 간다).
 - 베드락에서 에듀 전용 기능(`/ability`, `/codebuilder`, 에이전트, 허용·거부·경계 블록 등)이 어떻게 되는지. 검증기는 베드락 공식 명령 목록에 없는 명령을 "참고"로만 알린다.

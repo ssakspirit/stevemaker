@@ -1,8 +1,10 @@
 // 하늘이: 섬 퀴즈를 내고 표지판 찾기를 맡기는 안내원. 대사는 dialogue/haneul.dialogue.json 에 있다.
 import { ItemStack, type Player } from "@minecraft/server";
 import { NS } from "./core.js";
-import { dialogue } from "./dialogue.js";
+import { play } from "./camera.js";
+import { closeUp, dialogue } from "./dialogue.js";
 import { setStage, stageOf, type Stage } from "./progress.js";
+import { SIGN_NAMES, islandOf, unread } from "./signs.js";
 
 export const HANEUL = "__NS__:guide";
 export const HANEUL_NAME = "하늘이";
@@ -33,7 +35,26 @@ dialogue<SceneId>({
       gift(player);
     },
   },
+  links: { tour },
+  shot: closeUp,
 });
+
+// 찾아갈 표지판을 하나씩 비춰 준다.
+function tour(player: Player): void {
+  const shots = unread(player, 64).map((sign) => {
+    const { x, y, z } = sign.location;
+    const yaw = (sign.getRotation().y * Math.PI) / 180;
+    const island = islandOf(sign);
+    return {
+      from: { x: x - Math.sin(yaw) * 4, y: y + 2.2, z: z + Math.cos(yaw) * 4 },
+      look: { x, y: y + 1, z },
+      ease: 1.5,
+      seconds: 2,
+      text: island ? `§6${SIGN_NAMES[island]} 표지판` : "",
+    };
+  });
+  void play(player, shots); // 오류는 play 가 알린다
+}
 
 function gift(player: Player): void {
   if (player.getDynamicProperty(GIFT) === true) return;

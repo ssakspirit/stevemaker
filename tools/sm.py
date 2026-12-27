@@ -33,7 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "templates" / "pack"
-STORY = ROOT / "templates" / "story"   # 대화·목표·길 안내 견본. TEMPLATE 위에 겹쳐 쓴다
+STORY = ROOT / "templates" / "story"   # 대화·목표·길 안내·컷신 견본. TEMPLATE 위에 겹쳐 쓴다
+BINARY = {".png", ".ogg"}              # 견본에서 글자를 채우지 않고 그대로 복사하는 파일
 sys.path.insert(0, str(ROOT / "tools"))
 import game  # noqa: E402
 import tsbuild  # noqa: E402
@@ -259,10 +260,16 @@ def cmd_new(a):
                 dst = target / fill(src.relative_to(layer / kind).as_posix(), values)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 data = src.read_bytes()
-                if src.suffix != ".png":
+                if src.suffix not in BINARY:
                     data = fill(data.decode("utf-8").replace("\r\n", "\n"), values).encode("utf-8")
                 dst.write_bytes(data)
         print(f"만듦: {target}")
+    if a.story:  # 교사 메뉴가 창을 띄운다
+        manifest = targets["BP"] / "manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        ui = "@minecraft/server-ui"
+        data["dependencies"].append({"module_name": ui, "version": validate.BASELINE["script_modules"][ui]["max_verified"]})
+        manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     ok = examine(find_pack(str(targets["BP"]), None), emit=True)
     print(f"다음: {'sm.py apply ' + a.id if ok else 'sm.py setup 뒤 sm.py build ' + a.id}")
     sys.exit(0 if ok else 1)
@@ -485,7 +492,7 @@ def main():
     new.add_argument("id")
     new.add_argument("--title")
     new.add_argument("--ns")
-    new.add_argument("--story", action="store_true", help="대화창·목표 표시·길 안내·표지판이 든 견본으로 시작한다")
+    new.add_argument("--story", action="store_true", help="대화창·목표 표시·길 안내·컷신·교사 메뉴·배경 소리가 든 견본으로 시작한다")
     new.add_argument("--author", default="stevecoding")
     new.add_argument("--edition", choices=["edu", "bedrock"], help="원본을 둘 에디션(기본: 에듀, 없으면 베드락)")
     apply = command("apply", cmd_apply, "required")
