@@ -3,6 +3,7 @@
   python -m unittest discover tests      (먼저 sm.py setup)
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -91,6 +92,24 @@ class GameFolder(unittest.TestCase):
         for item in (bp / "items").glob("*.json"):
             icon = json.loads(item.read_text(encoding="utf-8"))["minecraft:item"]["components"]["minecraft:icon"]
             self.assertTrue((rp / f"{icons[icon]['textures']}.png").is_file())
+        # 화면 파일과 직접 만든 모형·그림이 있다
+        for ui in json.loads((rp / "ui/_ui_defs.json").read_text(encoding="utf-8"))["ui_defs"]:
+            self.assertTrue((rp / ui).is_file())
+        models = "".join(f.read_text(encoding="utf-8") for f in (rp / "models").rglob("*.json"))
+        for entity in (rp / "entity").glob("*.json"):
+            look = json.loads(entity.read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]
+            for texture in look.get("textures", {}).values():
+                self.assertTrue("is_" not in texture or (rp / f"{texture}.png").is_file(), texture)
+            for geometry in look.get("geometry", {}).values():
+                self.assertTrue(".is." not in geometry or f'"{geometry}"' in models, geometry)
+        # 문제판: 칸이 모두 판 안에 있고, 로봇이 처음부터 답에 서 있지 않다
+        table = (bp / "scripts/problems.ts").read_text(encoding="utf-8")
+        problems = re.findall(r"start: (\[.*?\]), answers: (\[\[.*?\]\])(?:, yellow: (\[\[.*?\]\]))?", table)
+        self.assertEqual(len(problems), table.count("hint: \""))
+        for start, answers, yellow in problems:
+            cells = [json.loads(start), *json.loads(answers), *json.loads(yellow or "[]")]
+            self.assertTrue(all(1 <= n <= 6 for cell in cells for n in cell))
+            self.assertNotIn(json.loads(start), json.loads(answers))
         # 버튼이 가리키는 장면(또는 스크립트의 links)이 모두 있다
         scenes = [s for f in (bp / "dialogue").glob("*.json")
                   for s in json.loads(f.read_text(encoding="utf-8"))["minecraft:npc_dialogue"]["scenes"]]

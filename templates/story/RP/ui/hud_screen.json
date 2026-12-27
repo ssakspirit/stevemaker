@@ -10,5 +10,46 @@
         "binding_type": "global"
       }
     ]
+  },
+
+  // 구석 알림(__NS___popup.json): 표시(~!)로 시작하는 타이틀은 가운데에 그리지 않고 구석에 그린다.
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": [
+          {
+            "__NS___popup_area@__NS___popup.factory": {}
+          }
+        ]
+      }
+    ]
+  },
+  "hud_title_text/title_frame": {
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not (('%.2s' * #hud_title_text_string) = '~!'))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "hud_title_text/subtitle_frame": {
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string",
+        "binding_type": "global"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not (('%.2s' * #hud_title_text_string) = '~!'))",
+        "target_property_name": "#visible"
+      }
+    ]
   }
 }

@@ -1,0 +1,22 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.__NS__.robot": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 200) * 0.3",
+            0
+          ],
+          "rotation": [
+            0,
+            "math.sin(query.life_time * 60) * 8",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

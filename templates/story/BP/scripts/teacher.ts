@@ -2,15 +2,18 @@
 import { system, world, type Player } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason, ModalFormData, type FormResponse } from "@minecraft/server-ui";
 import { asPlayer, command, report } from "./core.js";
+import { boardCount, boardFront, boardReport, boardSummary, buildBoards, clearBoards, moveBoard } from "./boards.js";
 import { goal, restartScore, score, setGoal } from "./fund.js";
 import { ahead } from "./place.js";
-import { buildPlots, clearPlots, closePlots, openPlots, plotCount, setTeam, shareTeams, teamName } from "./plots.js";
+import { buildPlots, clearPlots, closePlots, openPlots, plotCount } from "./plots.js";
+import { PROBLEMS } from "./problems.js";
 import { minutesAtStage, nextStage } from "./progress.js";
 import { goalText, resetPlayer } from "./quest.js";
 import { clearRoads, isRecording, startRecording, stopRecording } from "./roads.js";
 import { SOUNDS, addZone, removeZone, type SoundKind } from "./sounds.js";
+import { nameOfTeam, setTeam, shareTeams, teamCount, teamName } from "./teams.js";
 import { FUTURE_NAMES, choiceOf } from "./tidal.js";
-import { WORD_COUNT, carvedBy } from "./words.js";
+import { WALL, WORD_COUNT, carvedBy } from "./words.js";
 
 type Action = () => void | Promise<void>;
 type Choice = [label: string, run: Action];
@@ -67,6 +70,7 @@ function open(teacher: Player): Promise<void> {
       ["그만두기", () => open(teacher)],
     ])],
     [`학급 점수와 모둠 터\n${score()} / ${goal()}점 · 터 ${plotCount()}개`, () => plots(teacher)],
+    [`모둠 문제판\n${boardCount() ? `판 ${boardCount()}개 · 문제 ${PROBLEMS.length}개` : "아직 없음"}`, () => boards(teacher)],
     ["배경 소리", () => sounds(teacher)],
   ]);
 }
@@ -74,7 +78,7 @@ function open(teacher: Player): Promise<void> {
 function plots(teacher: Player): Promise<void> {
   const count = plotCount();
   const say = (text: string): void => teacher.sendMessage(text);
-  const body = `학급 점수 ${score()} / ${goal()}점. 낱말 하나를 새길 때마다 1점이고, 목표에 닿으면 모둠 터가 저절로 열립니다.`;
+  const body = `학급 점수 ${score()} / ${goal()}점. 낱말 하나를 새길 때마다, 모둠이 문제 하나를 풀 때마다 1점이고, 목표에 닿으면 모둠 터가 저절로 열립니다.`;
   return menu(teacher, "학급 점수와 모둠 터", body, [
     ["목표 점수 바꾸기", async () => {
       const answer = await show(teacher, new ModalFormData().title("목표 점수")
@@ -89,10 +93,7 @@ function plots(teacher: Player): Promise<void> {
     ] : [
       ["모둠 터 모두 열기", () => openPlots()] satisfies Choice,
       ["모둠 터 모두 닫기", () => { closePlots(); say("짓는 중이던 터를 모두 닫았다. 다 지은 터는 그대로다."); }] satisfies Choice,
-      ["학생을 모둠에 골고루 나누기", () => {
-        shareTeams(world.getAllPlayers().filter((p) => p.id !== teacher.id));
-        return students(teacher);
-      }] satisfies Choice,
+      share(teacher),
       ["모둠 터 치우기", () => menu(teacher, "모둠 터 치우기", "§c학생들이 지은 작품도 함께 사라집니다.§r 땅은 만들기 전 모습으로 돌아갑니다. 되돌릴 수 없습니다.", [
         ["그만두기", () => plots(teacher)],
         ["작품까지 모두 치우기", () => say(clearPlots() ? "모둠 터를 치우고 땅을 되돌렸다." : "§c터에서 너무 멀다. 가까이 가서 다시 한다.")],
@@ -102,16 +103,77 @@ function plots(teacher: Player): Promise<void> {
   ]);
 }
 
+const share = (teacher: Player): Choice => ["학생을 모둠에 골고루 나누기", () => {
+  shareTeams(world.getAllPlayers().filter((p) => p.id !== teacher.id));
+  return students(teacher);
+}];
+
+// 목표 점수: 낱말 벽이 있으면 학생마다 낱말 수만큼, 문제판이 있으면 판마다 문제 수만큼. 만든 뒤 교사에게 어떻게 정했는지 알린다.
+function autoGoal(teacher: Player): string {
+  const learners = Math.max(1, world.getAllPlayers().length - 1);
+  const wall = teacher.dimension.getEntities({ type: WALL }).length > 0 || boardCount() === 0;
+  const parts = [
+    ...(wall ? [`학생 ${learners}명 × 낱말 ${WORD_COUNT}개`] : []),
+    ...(boardCount() ? [`문제판 ${boardCount()}개 × 문제 ${PROBLEMS.length}개`] : []),
+  ];
+  setGoal((wall ? learners * WORD_COUNT : 0) + boardCount() * PROBLEMS.length);
+  return `목표는 ${parts.join(" + ")} = ${goal()}점으로 정했다.`;
+}
+
+function boards(teacher: Player): Promise<void> {
+  const count = boardCount();
+  if (count === 0) {
+    return menu(teacher, "모둠 문제판", "모둠마다 문제판을 하나씩 놓습니다. 보고 있는 쪽이 문제판의 위가 됩니다.", [
+      ["문제판 만들기", () => makeBoards(teacher)],
+      ["뒤로", () => open(teacher)],
+    ]);
+  }
+  return menu(teacher, "모둠 문제판", "모둠을 누르면 어느 문제에서 많이 틀렸는지 볼 수 있습니다.", [
+    ...Array.from({ length: count }, (_, i): Choice => [`${nameOfTeam(i)}\n${boardSummary(i)}`, () => board(teacher, i)]),
+    share(teacher),
+    ["모두 첫 문제부터 다시", () => {
+      for (let i = 0; i < count; i++) moveBoard(i, "start");
+      return boards(teacher);
+    }],
+    ["문제판 치우기", () => menu(teacher, "문제판 치우기", "푼 기록도 함께 사라집니다. 땅은 만들기 전 모습으로 돌아갑니다.", [
+      ["그만두기", () => boards(teacher)],
+      ["치우기", () => teacher.sendMessage(clearBoards() ? "문제판을 치우고 땅을 되돌렸다." : "§c문제판에서 너무 멀다. 가까이 가서 다시 한다.")],
+    ])],
+    ["뒤로", () => open(teacher)],
+  ]);
+}
+
+function board(teacher: Player, i: number): Promise<void> {
+  const move = (to: "next" | "start"): Action => () => {
+    if (!moveBoard(i, to)) teacher.sendMessage("§c로봇이 움직이는 중이다. 멈춘 뒤에 다시 한다.");
+    return board(teacher, i);
+  };
+  return menu(teacher, `${nameOfTeam(i)} 문제판`, boardReport(i), [
+    ["여기로 가기", () => { const at = boardFront(i); if (at) teacher.teleport(at); }],
+    ["다음 문제로 넘기기", move("next")],
+    ["첫 문제부터 다시", move("start")],
+    ["뒤로", () => boards(teacher)],
+  ]);
+}
+
+async function makeBoards(teacher: Player): Promise<void> {
+  const answer = await show(teacher, new ModalFormData().title("문제판 만들기")
+    .slider("모둠 수", 1, 6, { defaultValue: plotCount() || 4 }));
+  const count = answer?.formValues?.[0];
+  if (typeof count !== "number") return;
+  const problem = buildBoards(teacher, count);
+  teacher.sendMessage(problem ? `§c${problem}.` : `§a문제판 ${count}개를 만들었다. ${autoGoal(teacher)}`);
+}
+
 async function makePlots(teacher: Player): Promise<void> {
   const answer = await show(teacher, new ModalFormData().title("모둠 터 만들기")
-    .slider("모둠 수", 1, 6, { defaultValue: 4 })
+    .slider("모둠 수", 1, 6, { defaultValue: boardCount() || 4 })
     .slider("한 변의 길이(칸)", 5, 13, { valueStep: 2, defaultValue: 9 }));
   const [count, inner] = answer?.formValues ?? [];
   if (typeof count !== "number" || typeof inner !== "number") return;
-  if (!buildPlots(teacher, count, inner)) return teacher.sendMessage("§c앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다.");
-  const learners = Math.max(1, world.getAllPlayers().length - 1);
-  setGoal(learners * WORD_COUNT);
-  teacher.sendMessage(`§a모둠 터 ${count}개를 만들었다. 목표는 학생 ${learners}명 × 낱말 ${WORD_COUNT}개 = ${goal()}점으로 정했다.`);
+  const problem = buildPlots(teacher, count, inner);
+  if (problem) return teacher.sendMessage(`§c${problem}.`);
+  teacher.sendMessage(`§a모둠 터 ${count}개를 만들었다. ${autoGoal(teacher)}`);
   if (score() >= goal()) openPlots();
 }
 
@@ -136,8 +198,8 @@ function student(teacher: Player, player: Player): Promise<void> | void {
     })],
     ["내 앞으로 부르기", gone(() => call(teacher, [player]))],
     ["이 학생에게 가기", gone(() => { teacher.teleport(ahead(player, 2), { dimension: player.dimension, facingLocation: player.getHeadLocation() }); })],
-    ...(plotCount() ? [["모둠 바꾸기", gone(() => menu(teacher, player.name, "어느 모둠으로 옮길까요?",
-      Array.from({ length: plotCount() }, (_, i): Choice => [`${i + 1}모둠`, () => { setTeam(player, i); return students(teacher); }])))] satisfies Choice] : []),
+    ...(teamCount() ? [["모둠 바꾸기", gone(() => menu(teacher, player.name, "어느 모둠으로 옮길까요?",
+      Array.from({ length: teamCount() }, (_, i): Choice => [nameOfTeam(i), () => { setTeam(player, i); return students(teacher); }])))] satisfies Choice] : []),
     ["처음부터 다시 하게 하기", gone(() => { resetPlayer(player); return students(teacher); })],
     ["뒤로", () => students(teacher)],
   ]);

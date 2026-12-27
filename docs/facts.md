@@ -96,6 +96,10 @@
 | `Dimension.fillBlocks` 로 터를 고르고 `ModalFormData` 슬라이더, `MessageFormData` 확인 창을 쓴다 | `plots.ts`, `teacher.ts`, `home.ts` |
 | 직접 만든 아이템(형식 1.21.100)이 실험 기능 없이 나오고 `world.afterEvents.itemUse` 로 쓰임을 안다 | `home.ts` |
 | `getBlockFromRay` 를 아래로 쏘아 바닥 높이를 재고 안내하는 빛을 그 위에 놓는다 | `ground.ts`. 반 블록과 계단에서 재는 정확도는 따로 보고받지 않았다 |
+| `minecraft:boss` 를 붙인 보이지 않는 엔티티의 체력을 `setCurrentValue` 로 바꿔 화면 위 점수 막대로 쓴다. 클라이언트 엔티티는 이름만 적는다 | `boards.ts`. 막대 글이 `boss.name` 인지 `nameTag`(점수 숫자)인지는 따로 보고받지 않았다 |
+| `root_panel` 에 `hud_title_text_factory` 를 하나 더 넣으면 타이틀을 다른 자리에 그릴 수 있다. 앞 두 글자(`'%.2s' * #hud_title_text_string`)로 가려내 구석 알림으로 쓴다 | `popup.ts`. 방식은 체스 월드에서 배우고 글과 화면은 새로 만들었다. 부제는 `#hud_subtitle_text_string` |
+| 판의 블록을 눌러 칸을 고르고(`playerInteractWithBlock`, `entityHitBlock`), 1틱마다 `teleport` 해 로봇을 칸 따라 옮긴다 | `boards.ts`. 맨손인지, 크리에이티브인지 모험인지는 나누어 보고받지 않았다. 혼자 확인 |
+| 상자 UV 의 윗면은 앞(-z)에 선 사람에게 바로 읽힌다. 14칸 길이의 납작한 모형으로 바닥에 숫자를 깐다 | `rim` 엔티티 |
 
 ## 아직 확인하지 않은 것
 

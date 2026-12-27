@@ -2,12 +2,14 @@
 // 터에 들어온 학생은 크리에이티브가 되고, 나가면 원래 게임 모드로 돌아온다.
 // 스스로 크리에이티브인 사람(교사)은 건드리지 않는다.
 import {
-  BlockVolume, Direction, GameMode, StructureSaveMode,
-  system, world, type Block, type Dimension, type Entity, type Player, type Vector3,
+  BlockVolume, GameMode, system, world,
+  type Dimension, type Entity, type Player, type Vector3,
 } from "@minecraft/server";
 import { NS, report } from "./core.js";
 import { dialogue } from "./dialogue.js";
 import { goal, score } from "./fund.js";
+import { borrows, facing, isFree, isLoaded, keepLand, lineUp, placing, restoreLand, ring } from "./land.js";
+import { countTeams, nameOfTeam, setTeam, teamOf } from "./teams.js";
 
 export const POST = `${NS}:post`;
 
@@ -25,7 +27,6 @@ interface Plots {
 }
 
 const KEY = `${NS}:plots`;
-const TEAM = `${NS}:team`;
 const MODE = `${NS}:mode`;  // 터에 들어오기 전의 게임 모드
 const HIGH = 12;            // 바닥 위로 지을 수 있는 높이
 const RING: Record<State, string> = { closed: "minecraft:red_concrete", open: "minecraft:lime_concrete", done: "minecraft:yellow_concrete" };
@@ -48,23 +49,10 @@ function save(next: Plots | null): void {
 }
 
 export const plotCount = (): number => current()?.list.length ?? 0;
-const nameOfTeam = (team: number): string => `${team + 1}모둠`;
+countTeams(plotCount);
+borrows(() => { const p = current(); return p ? p.list.map(({ x, z }) => ({ x, z, dim: p.dim, size: p.size })) : []; });
 
-// ---- 모둠
-
-export function teamOf(player: Player): number | undefined {
-  const team = player.getDynamicProperty(TEAM);
-  return typeof team === "number" && team < plotCount() ? team : undefined;
-}
-
-export function setTeam(player: Player, team: number | undefined): void {
-  player.setDynamicProperty(TEAM, team);
-}
-
-export function teamName(player: Player): string | undefined {
-  const team = teamOf(player);
-  return team === undefined ? undefined : nameOfTeam(team);
-}
+// ---- 할 일
 
 // 이 학생이 지금 할 일. 터가 없거나 다 지었으면 undefined
 export function plotGoal(player: Player): string | undefined {
@@ -145,46 +133,30 @@ function corners(plots: Plots, i: number, low: number, high: number, inset = 0):
 }
 
 function paintRing(plots: Plots, i: number): void {
-  const [a, b] = corners(plots, i, 0, 0);
-  const block = RING[plots.list[i]?.state ?? "closed"];
-  const dimension = world.getDimension(plots.dim);
-  for (const [from, to] of [
-    [a, { ...b, z: a.z }], [{ ...a, z: b.z }, b],
-    [a, { ...b, x: a.x }], [{ ...a, x: b.x }, b],
-  ] as const) dimension.fillBlocks(new BlockVolume(from, to), block);
+  const plot = plots.list[i];
+  if (plot) ring(world.getDimension(plots.dim), plot, plots.y, plots.size, RING[plot.state]);
 }
 
 // 모든 터가 불러온 지형 안에 있는가
 function ready(plots: Plots): boolean {
   const dimension = world.getDimension(plots.dim);
-  return plots.list.every((_, i) => corners(plots, i, 0, 0).every((at) => dimension.getBlock(at) !== undefined));
+  return plots.list.every((plot) => isLoaded(dimension, plot, plots.y, plots.size));
 }
 
-// 보는 쪽 앞에 한 줄에 셋씩 놓는다. 땅은 저장해 두고 평평하게 고른다. 불러오지 않은 곳이 있으면 false
-export function buildPlots(player: Player, count: number, inner: number): boolean {
-  if (current()) return false;
-  const size = inner + 2, step = size + 3;
-  const r = player.getRotation().y * (Math.PI / 180);
-  const fx = -Math.sin(r), fz = Math.cos(r);
-  const alongX = Math.abs(fz) >= Math.abs(fx); // 앞이 z 쪽이면 터를 x 쪽으로 늘어놓는다
-  const front = Math.sign(alongX ? fz : fx) || 1;
-  const here = { x: Math.floor(player.location.x), z: Math.floor(player.location.z) };
-  const list: Plot[] = [];
-  for (let i = 0; i < count; i++) {
-    const inRow = Math.min(3, count - Math.floor(i / 3) * 3);
-    const side = Math.round(((i % 3) - (inRow - 1) / 2) * step - size / 2);
-    const far = 5 + Math.floor(i / 3) * (size + 5);
-    const ahead = front > 0 ? far : -far - size + 1;
-    list.push({ x: here.x + (alongX ? side : ahead), z: here.z + (alongX ? ahead : side), state: "closed" });
-  }
+// 보는 쪽 앞에 놓는다. 땅은 저장해 두고 평평하게 고른다. 놓지 못하면 까닭을 돌려준다.
+export function buildPlots(player: Player, count: number, inner: number): string | undefined {
+  if (current()) return "모둠 터가 이미 있다";
+  const size = inner + 2;
+  const { fx, fz } = facing(player);
+  const alongX = fz !== 0, front = fx + fz; // 앞이 z 쪽이면 터를 x 쪽으로 늘어놓는다
+  const list = lineUp(player, count, size).map((spot): Plot => ({ ...spot, state: "closed" }));
   const plots: Plots = { dim: player.dimension.id, y: Math.floor(player.location.y) - 1, size, list };
-  if (!ready(plots)) return false;
+  if (!ready(plots)) return "앞쪽 땅을 아직 불러오지 않았다. 몇 걸음 나아가서 다시 한다";
+  if (!isFree(plots.dim, list, size)) return "문제판과 겹친다. 다른 곳에서 다시 한다";
 
   const dimension = player.dimension;
   for (let i = 0; i < count; i++) {
-    const [a, b] = corners(plots, i, -1, HIGH);
-    if (world.structureManager.get(structure(i))) world.structureManager.delete(structure(i));
-    world.structureManager.createFromWorld(structure(i), dimension, a, b, { includeEntities: false, saveMode: StructureSaveMode.World });
+    keepLand(structure(i), dimension, ...corners(plots, i, -1, HIGH));
   }
   save(plots); // 이다음에 멈춰도 치울 수 있게 먼저 적는다
   list.forEach((plot, i) => {
@@ -200,7 +172,7 @@ export function buildPlots(player: Player, count: number, inner: number): boolea
     post.addTag(`plot${i}`);
     post.setRotation({ x: 0, y: (Math.atan2(alongX ? 0 : front, alongX ? -front : 0) * 180) / Math.PI });
   });
-  return true;
+  return undefined;
 }
 
 // 학생 작품까지 치우고 원래 땅으로 되돌린다. 불러오지 않은 곳이 있으면 false
@@ -210,12 +182,7 @@ export function clearPlots(): boolean {
   if (!ready(plots)) return false;
   const dimension = world.getDimension(plots.dim);
   for (const post of dimension.getEntities({ type: POST })) post.remove();
-  plots.list.forEach((_, i) => {
-    const id = structure(i);
-    if (!world.structureManager.get(id)) return;
-    world.structureManager.place(id, dimension, corners(plots, i, -1, 0)[0]);
-    world.structureManager.delete(id);
-  });
+  plots.list.forEach((_, i) => restoreLand(structure(i), dimension, corners(plots, i, -1, 0)[0]));
   save(null);
   return true;
 }
@@ -235,6 +202,7 @@ function setState(i: number, state: State): void {
 
 export function openPlots(): void {
   current()?.list.forEach((plot, i) => { if (plot.state !== "open") setState(i, "open"); });
+  if (plotCount() === 0) return;
   for (const player of world.getAllPlayers()) {
     player.onScreenDisplay.setTitle("§a모둠 터가 열렸다!", { subtitle: "§f우리 모둠 터에서 함께 지어 보자", fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 10 });
     player.playSound("random.levelup");
@@ -245,14 +213,13 @@ export function closePlots(): void {
   current()?.list.forEach((plot, i) => { if (plot.state === "open") setState(i, "closed"); });
 }
 
-export function shareTeams(players: Player[]): void {
-  const count = plotCount();
-  if (count > 0) players.forEach((player, i) => setTeam(player, i % count));
-}
-
 // ---- 짓기
 
 const granted = new Set<string>(); // 지금 터 안이라 크리에이티브가 된 사람
+
+// 스스로 크리에이티브인 사람. 터에 들어와 잠깐 크리에이티브가 된 학생은 아니다.
+export const isTeacher = (player: Player): boolean =>
+  player.getGameMode() === GameMode.Creative && player.getDynamicProperty(MODE) === undefined;
 
 // 그 자리가 몇 번째 터인가(테두리 포함)
 function plotAt(dimension: Dimension, at: Vector3): number | undefined {
@@ -318,17 +285,6 @@ function forbidden(player: Player, cell: Vector3): boolean {
   const last = plots.size - 1;
   return !(building && plot && teamOf(player) === i && cell.y > plots.y
     && cell.x > plot.x && cell.x < plot.x + last && cell.z > plot.z && cell.z < plot.z + last);
-}
-
-const SIDE: Record<Direction, Vector3> = {
-  [Direction.Up]: { x: 0, y: 1, z: 0 }, [Direction.Down]: { x: 0, y: -1, z: 0 },
-  [Direction.North]: { x: 0, y: 0, z: -1 }, [Direction.South]: { x: 0, y: 0, z: 1 },
-  [Direction.East]: { x: 1, y: 0, z: 0 }, [Direction.West]: { x: -1, y: 0, z: 0 },
-};
-
-function placing(block: Block, face: Direction): Vector3 {
-  const { x, y, z } = block.location, side = SIDE[face];
-  return { x: x + side.x, y: y + side.y, z: z + side.z };
 }
 
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {

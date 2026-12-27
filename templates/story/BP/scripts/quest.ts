@@ -1,6 +1,7 @@
 // 섬 탐험: 단계마다 화면 아래에 할 일을 띄우고, 가야 할 곳으로 안내한다.
 import { system, world, type Entity, type Player, type Vector3 } from "@minecraft/server";
 import { asPlayer, command, reply, report } from "./core.js";
+import { boardGoal, boardTarget, boardText, ROBOT } from "./boards.js";
 import { isBusy } from "./dialogue.js";
 import { guideTo } from "./guide.js";
 import { GIFT, HANEUL, HANEUL_NAME } from "./haneul.js";
@@ -16,27 +17,30 @@ const RANGE = 64; // 이보다 멀면 안내하지 않는다
 const nearest = (player: Player, type: string): Entity | undefined =>
   player.dimension.getEntities({ type, location: player.location, maxDistance: RANGE, closest: 1 })[0];
 
-// 섬 탐험을 마치면 낱말 벽, 갯벌 이야기, 모둠 터 차례로 이어진다. 세워 두지 않은 것은 건너뛴다.
+// 섬 탐험을 마치면 낱말 벽, 갯벌 이야기, 문제판, 모둠 터 차례로 이어진다. 세워 두지 않은 것은 건너뛴다.
 const wallFor = (player: Player): Entity | undefined => (carvedBy(player) >= WORD_COUNT ? undefined : nearest(player, WALL));
 const keeperFor = (player: Player): Entity | undefined => (choiceOf(player) ? undefined : nearest(player, KEEPER));
 
 export function goalText(player: Player): string | undefined {
+  const problem = boardText(player); // 문제판 앞에서는 어느 단계든 문제를 보인다
+  if (problem) return problem;
   switch (stageOf(player)) {
     case "meet": return `§6${HANEUL_NAME}에게 말 걸기`;
     case "signs": return `§6섬 표지판 찾기 §f${foundBy(player).length} / ${ISLANDS.length}`;
     case "back": return `§6${HANEUL_NAME}에게 돌아가기`;
     case "done":
       if (wallFor(player)) return `§6${WALL_NAME} 채우기 §f${carvedBy(player)} / ${WORD_COUNT}`;
-      return keeperFor(player) ? `§6${KEEPER_NAME}에게 말 걸기` : plotGoal(player);
+      return keeperFor(player) ? `§6${KEEPER_NAME}에게 말 걸기` : boardGoal(player) ?? plotGoal(player);
   }
 }
 
 function goalTarget(player: Player): Entity | undefined {
+  if (boardText(player)) return undefined;
   switch (stageOf(player)) {
     case "meet":
     case "back": return nearest(player, HANEUL);
     case "signs": return unread(player, RANGE)[0];
-    case "done": return wallFor(player) ?? keeperFor(player) ?? plotTarget(player);
+    case "done": return wallFor(player) ?? keeperFor(player) ?? boardTarget(player) ?? plotTarget(player);
   }
 }
 
@@ -44,7 +48,7 @@ guideTo({
   target: goalTarget,
   outline: "__NS__:outline",
   mark: "__NS__:mark",
-  markHeight: (target) => ({ [SIGN]: 2.1, [POST]: 2.1, [WALL]: 2.7 })[target.typeId] ?? 2.9,
+  markHeight: (target) => ({ [SIGN]: 2.1, [POST]: 2.1, [WALL]: 2.7, [ROBOT]: 1.9 })[target.typeId] ?? 2.9,
 });
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -130,7 +134,7 @@ command("tidal", (src) => {
   removeModels(); // 앞서 만든 모형 위를 땅으로 보지 않게 먼저 치운다
   removeAll(player, [KEEPER]);
   const at = ahead(player, 18);
-  buildModels(player.dimension, { ...at, y: at.y - 1 });
+  if (!buildModels(player.dimension, { ...at, y: at.y - 1 })) return reply(player, "§c모둠 터나 문제판과 겹친다. 다른 곳에서 다시 한다.");
   put(player, KEEPER, KEEPER_NAME, ahead(player, 3));
   reply(player, `§a갯벌 모형과 ${KEEPER_NAME}를 세웠다. 원래 땅은 /scriptevent __NS__:remove 로 되돌린다.`);
 });

@@ -4,3 +4,6 @@ entity.__NS__:keeper.name=갯벌 지킴이
 entity.__NS__:wall.name=낱말 벽
 entity.__NS__:post.name=모둠 터
 item.__NS__:home.name=돌아가기 신호기
+entity.__NS__:bar.name=학급 점수
+entity.__NS__:robot.name=로봇
+entity.__NS__:rim.name=문제판 숫자

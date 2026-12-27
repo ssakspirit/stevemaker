@@ -492,7 +492,7 @@ def main():
     new.add_argument("id")
     new.add_argument("--title")
     new.add_argument("--ns")
-    new.add_argument("--story", action="store_true", help="대화창·목표 표시·길 안내·컷신·교사 메뉴·낱말 벽·모둠 터·배경 소리가 든 견본으로 시작한다")
+    new.add_argument("--story", action="store_true", help="대화창·목표 표시·길 안내·컷신·교사 메뉴·낱말 벽·문제판·모둠 터·배경 소리가 든 견본으로 시작한다")
     new.add_argument("--author", default="stevecoding")
     new.add_argument("--edition", choices=["edu", "bedrock"], help="원본을 둘 에디션(기본: 에듀, 없으면 베드락)")
     apply = command("apply", cmd_apply, "required")

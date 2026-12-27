@@ -4,6 +4,7 @@ import { BlockPermutation, StructureSaveMode, world, type Dimension, type Entity
 import type { Shot } from "./camera.js";
 import { NS } from "./core.js";
 import { closeUp, dialogue } from "./dialogue.js";
+import { borrows, isFree } from "./land.js";
 import { addZone, removeNamed } from "./sounds.js";
 
 export const KEEPER = `${NS}:keeper`;
@@ -95,10 +96,16 @@ export function removeModels(): boolean {
   return true;
 }
 
-// ground: 모형이 놓일 바닥 블록 높이의 한가운데
-export function buildModels(dimension: Dimension, ground: Vector3): void {
+borrows(() => {
+  const at = placed();
+  return at ? FUTURES.map((f) => ({ x: at.x + OFFSET[f], z: at.z, dim: at.dim, size: SIZE })) : [];
+});
+
+// ground: 모형이 놓일 바닥 블록 높이의 한가운데. 모둠 터나 문제판과 겹치면 세우지 않고 false
+export function buildModels(dimension: Dimension, ground: Vector3): boolean {
   removeModels();
   const at = { x: Math.floor(ground.x) - Math.floor(SIZE + GAP / 2), y: Math.floor(ground.y), z: Math.floor(ground.z) - Math.floor(SIZE / 2) };
+  if (!isFree(dimension.id, FUTURES.map((f) => ({ x: at.x + OFFSET[f], z: at.z })), SIZE)) return false;
   const wide = SIZE * 2 + GAP;
   world.structureManager.createFromWorld(BEFORE, dimension, { ...at, y: at.y - 1 },
     { x: at.x + wide - 1, y: at.y + HIGH, z: at.z + SIZE - 1 }, { includeEntities: false, saveMode: StructureSaveMode.World });
@@ -152,4 +159,5 @@ export function buildModels(dimension: Dimension, ground: Vector3): void {
       }
     }
   }
+  return true;
 }

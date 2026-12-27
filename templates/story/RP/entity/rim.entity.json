@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "__NS__:rim",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/__NS___rim"
+      },
+      "geometry": {
+        "default": "geometry.__NS__.rim"
+      },
+      "render_controllers": [
+        "controller.render.__NS___guide"
+      ]
+    }
+  }
+}
