@@ -1,0 +1,47 @@
+// 공통 부품: 오류 보고, 명령 → 스크립트 연결. @minecraft/server __SERVER_VERSION__ (stable 전용).
+// 여기 쓴 API 는 모두 에듀에서 돌아가는 기존 팩(빛누리·독도)에서 쓰던 것이다. 새 API 를 넣을 때는 docs/facts.md 의 절차로 stable 인지 확인한다.
+import { world, system } from "@minecraft/server";
+
+export const NS = "__NS__";
+export const BUILD = "__SM_BUILD__";   // 내보낼 때 '팩 버전 · 빌드 시각' 으로 바뀐다(tools/stamp.py)
+
+// 오류를 게임 안에서 보이게 한다. 에듀는 콘텐츠 로그를 보기 어려워 채팅이 사실상 유일한 수단이다.
+// 학생 화면을 어지럽히지 않도록 '관리자' 태그가 있는 사람에게만, 처음 3번만 보낸다. 마지막 오류는 diag 로 본다.
+let shown = 0;
+export let lastError = "";
+
+export function report(where, e) {
+  lastError = `${where}: ${e}`;
+  if (shown >= 3) return;
+  shown++;
+  console.warn(`[${NS}] ${lastError}`);
+  try {
+    for (const p of world.getAllPlayers()) {
+      if (p.hasTag("관리자")) p.sendMessage(`§c[${NS}] ${lastError}`);
+    }
+  } catch (_) { /* 무시 */ }
+}
+
+// 명령을 친 사람에게만 답한다(명령 블록·함수에서 왔으면 모두에게).
+export function reply(src, msg) {
+  if (src && src.typeId === "minecraft:player") src.sendMessage(msg);
+  else world.sendMessage(msg);
+}
+
+// 게임 안 명령 /scriptevent __NS__:<name> [내용] 을 받으면 fn(친 사람, 내용) 을 부른다.
+// 채팅 명령(chatSend)은 베타 전용이라 쓰지 않는다.
+const handlers = {};
+export function command(name, fn) {
+  handlers[name] = fn;
+}
+
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  if (!ev.id.startsWith(NS + ":")) return;
+  const fn = handlers[ev.id.slice(NS.length + 1)];
+  if (!fn) return;
+  try {
+    fn(ev.sourceEntity, (ev.message || "").trim());
+  } catch (e) {
+    report(ev.id, e);
+  }
+});

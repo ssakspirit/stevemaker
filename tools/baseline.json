@@ -1,0 +1,35 @@
+{
+  "_설명": "에듀·베드락 공통 기준선. 검증기(validate.py)와 새 월드 뼈대(sm.py new)가 읽는다. 값을 바꿀 때는 근거(실측 날짜·버전)를 docs/facts.md 에 적는다.",
+
+  "min_engine_version": [1, 21, 0],
+
+  "script_modules": {
+    "@minecraft/server": {
+      "max_verified": "1.19.0",
+      "근거": "에듀 1.26.34 에서 실측(2026-12-20, 빛누리 BP). 이보다 높은 버전은 에듀에서 실측한 뒤 올린다."
+    }
+  },
+
+  "beta_only_api": [
+    { "pattern": "chatSend", "이유": "world.beforeEvents/afterEvents.chatSend 는 stable 채널에 없음(공식 문서 2026-07-15 확인). 대안: /scriptevent + system.afterEvents.scriptEventReceive" },
+    { "pattern": "beforeEvents.playerPlaceBlock", "이유": "before 만 실험 전용. 대안: world.afterEvents.playerPlaceBlock" }
+  ],
+
+  "dialogue_banned_colors": ["a", "b", "d", "e", "f", "6", "7"],
+  "dialogue_max_buttons": 6,
+
+  "bedrock_commands_출처": "https://learn.microsoft.com/minecraft/creator/commands/commands?view=minecraft-bedrock-stable (2026-12-26 받음) + 별칭 tp, msg, w, ?",
+  "bedrock_commands": [
+    "aimassist", "allowlist", "camera", "camerashake", "changesetting", "clear", "clearspawnpoint", "clone",
+    "controlscheme", "damage", "daylock", "deop", "dialogue", "difficulty", "effect", "enchant", "event",
+    "execute", "fill", "fog", "function", "gamemode", "gamerule", "gametest", "give", "help", "hud",
+    "inputpermission", "kick", "kill", "list", "locate", "loot", "me", "mobevent", "music", "op", "packstack",
+    "particle", "permission", "place", "playanimation", "playsound", "project", "recipe", "reload",
+    "reloadconfig", "reloadpacketlimitconfig", "replaceitem", "ride", "save", "say", "schedule", "scoreboard",
+    "script", "scriptevent", "sendshowstoreoffer", "setblock", "setmaxplayers", "setworldspawn", "spawnpoint",
+    "spreadplayers", "stop", "stopsound", "structure", "summon", "tag", "teleport", "tell", "tellraw",
+    "testfor", "testforblock", "testforblocks", "tickingarea", "time", "title", "titleraw", "toggledownfall",
+    "transfer", "weather", "wsserver", "xp",
+    "tp", "msg", "w", "?"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Bedrock-OSS/regolith-schemas/main/config/unified.json",
+  "name": "hello",
+  "author": "stevecoding",
+  "packs": {
+    "behaviorPack": "./packs/BP",
+    "resourcePack": "./packs/RP"
+  },
+  "regolith": {
+    "formatVersion": "1.9.0",
+    "dataPath": "./packs/data",
+    "filterDefinitions": {
+      "validate": { "runWith": "python", "script": "../../tools/validate.py" },
+      "stamp": { "runWith": "python", "script": "../../tools/stamp.py" }
+    },
+    "profiles": {
+      "default": {
+        "filters": [
+          { "filter": "validate" },
+          { "filter": "stamp" }
+        ],
+        "export": [
+          { "target": "development", "build": "standard", "bpName": "project.name+' BP'", "rpName": "project.name+' RP'" },
+          { "target": "development", "build": "education", "bpName": "project.name+' BP'", "rpName": "project.name+' RP'" }
+        ]
+      },
+      "bedrock": {
+        "filters": [ { "profile": "default" } ],
+        "export": { "target": "development", "build": "standard", "bpName": "project.name+' BP'", "rpName": "project.name+' RP'" }
+      },
+      "edu": {
+        "filters": [ { "profile": "default" } ],
+        "export": { "target": "development", "build": "education", "bpName": "project.name+' BP'", "rpName": "project.name+' RP'" }
+      },
+      "pack": {
+        "filters": [ { "profile": "default" } ],
+        "export": { "target": "local", "bpName": "project.name+' BP'", "rpName": "project.name+' RP'" }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "__TITLE__ RP",
+    "description": "__TITLE__ — 리소스 팩",
+    "uuid": "__UUID_RP__",
+    "version": [0, 1, 0],
+    "min_engine_version": __MIN_ENGINE__
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "__UUID_RP_MODULE__",
+      "version": [0, 1, 0]
+    }
+  ],
+  "metadata": {
+    "authors": ["__AUTHOR__"]
+  }
+}

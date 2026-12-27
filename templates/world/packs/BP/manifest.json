@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "__TITLE__ BP",
+    "description": "__TITLE__ — 행동 팩",
+    "uuid": "__UUID_BP__",
+    "version": [0, 1, 0],
+    "min_engine_version": __MIN_ENGINE__
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "__UUID_BP_DATA__",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "__UUID_BP_SCRIPT__",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "__UUID_RP__",
+      "version": [0, 1, 0]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "__SERVER_VERSION__"
+    }
+  ],
+  "metadata": {
+    "authors": ["__AUTHOR__"]
+  }
+}
