@@ -15,7 +15,7 @@
 ## 원칙
 
 - **Script API는 stable만 씁니다.** 에듀는 베타 API 실험 토글이 없어 `-beta` 버전을 불러오지 못합니다.
-- **에듀가 기준선입니다.** `@minecraft/server` 버전은 에듀에서 실제로 불러와지는 것을 확인한 값(지금은 `@minecraft/server` 2.4.0, `@minecraft/server-ui` 2.0.0)까지만 씁니다. 값은 [tools/baseline.json](tools/baseline.json)에 있습니다.
+- **에듀가 기준선입니다.** `@minecraft/server` 버전은 에듀에서 실제로 불러와지는 것을 확인한 값(지금은 `@minecraft/server` 2.8.0, `@minecraft/server-ui` 2.0.0)까지만 씁니다. 값은 [tools/baseline.json](tools/baseline.json)에 있습니다.
 - **채팅 명령 대신 `/scriptevent`.** `chatSend` 이벤트는 stable에 없으므로 `/scriptevent <이름공간>:<이름>`으로 스크립트를 부릅니다.
 
 ## 필요한 것

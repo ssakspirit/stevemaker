@@ -11,8 +11,8 @@
 | `world.beforeEvents.playerPlaceBlock` 은 실험 전용, `afterEvents.playerPlaceBlock` 은 stable | 공식 문서, 2026-07-15 |
 | `playerBreakBlock` 은 before·after 모두 stable | 공식 문서, 2026-07-15 |
 | `@minecraft/server` 1.19.0 이 에듀 1.26.34 에서 불러와진다 | 빛누리 BP 실측, 2026-12-20 |
-| `@minecraft/server` 2.4.0 과 `@minecraft/server-ui` 2.0.0 이 에듀 1.26.34 에서 실험 기능 없이 불러와진다 → **기준선** | Village Square 월드(CrackedCubes 제작 에듀 월드 템플릿) 실측, 2026-12-27. 매니페스트가 두 모듈을 요구하고 level.dat 에 실험 기능 사용 기록이 없으며, 시작 버튼·주민 대화·컷신이 동작했다 |
-| `@minecraft/server` 2.8.0 과 `@minecraft/server-ui` 2.1.0 을 요구한 팩이 에듀 1.26.34 에서 실험 기능 없이 불러와진다. `CustomForm`·`MessageBox`·`ObservableNumber`·`ObservableString`·`ObservableBoolean`·`DataDrivenScreenClosedReason` 이 있다 | 에듀 1.26.34 실측, 2026-12-28. 버전 조합만 다른 시험 팩 4개(server 2.4.0·2.8.0 × server-ui 2.0.0·2.1.0)가 모두 불러와져 채팅과 콘텐츠 로그에 `typeof` 를 찍었다. 기준선은 아직 올리지 않았다 |
+| `@minecraft/server` 2.4.0 과 `@minecraft/server-ui` 2.0.0 이 에듀 1.26.34 에서 실험 기능 없이 불러와진다(2026-12-28 까지의 기준선) | Village Square 월드(CrackedCubes 제작 에듀 월드 템플릿) 실측, 2026-12-27. 매니페스트가 두 모듈을 요구하고 level.dat 에 실험 기능 사용 기록이 없으며, 시작 버튼·주민 대화·컷신이 동작했다 |
+| `@minecraft/server` 2.8.0 과 `@minecraft/server-ui` 2.1.0 을 요구한 팩이 에듀 1.26.34 에서 실험 기능 없이 불러와진다. `CustomForm`·`MessageBox`·`ObservableNumber`·`ObservableString`·`ObservableBoolean`·`DataDrivenScreenClosedReason` 이 있다 | 에듀 1.26.34 실측, 2026-12-28. 버전 조합만 다른 시험 팩 4개(server 2.4.0·2.8.0 × server-ui 2.0.0·2.1.0)가 모두 불러와져 채팅과 콘텐츠 로그에 `typeof` 를 찍었다 → **기준선**은 `@minecraft/server` 2.8.0, `@minecraft/server-ui` 2.0.0. `server-ui` 는 2.1.0 에서 더해진 DDUI 가 에듀에서 뜨지 않아 올리지 않았다 |
 | 게임은 매니페스트에 적은 모듈 버전을 같은 주 버전에서 자기가 가진 가장 높은 것으로 올려서 불러온다. 에듀 1.26.34 는 2.x 를 `server` 2.8.0·`server-ui` 2.1.0 으로, 1.x 를 1.19.0·1.3.0 으로 올린다 → 적은 버전은 "이 이상이 있어야 한다"는 뜻이고 쓸 수 있는 API 를 좁히지 않는다. `server-ui` 2.0.0 을 적은 팩에도 `CustomForm` 이 있다 | 콘텐츠 로그의 `promoted [@minecraft/server] from [2.4.0] to [2.8.0]`, 2026-12-28. 시험 팩을 붙이기 전(2026-12-27)에도 smtest BP 혼자 같은 줄이 찍혔으므로 다른 팩 때문에 올라간 것이 아니다 |
 | `CustomForm.show()` 는 에듀 1.26.34 에서 창을 띄우지 못했다. 다른 화면이 없을 때 부르면 창이 보이지 않고 약속(Promise)이 끝나지 않는다(오류도 없어서 `await` 뒤의 코드가 돌지 않는다). 채팅창이 열려 있으면 `CustomForm`·`MessageBox` 모두 `UserBusy` 가 돌아온다 → 에듀에서는 DDUI 대신 `ActionFormData`·`ModalFormData`·`MessageFormData` 를 쓴다 | 에듀 1.26.34 실측, 2026-12-28. 웅크리기로 불러 봄(시험 팩 `smuid BP`, 공식 문서 예제와 같은 꼴). `ui/` 를 고친 smtest RP 가 붙은 월드와, 다른 팩이 하나도 없는 월드에서 결과가 같았다. 뒤쪽 월드에서는 9초 동안 응답이 없었고 `isShowing` 확인 뒤 `form.close()` 를 부르자 `ServerClosed` 로 약속이 끝났으며, 바로 이어 부른 `ActionFormData` 는 열려서 단추가 눌렸다. 창이 안 보이는 동안에도 `form.isShowing()` 은 `true` 였으므로 이것으로 가려낼 수 없다. 같은 팩을 베드락 1.26.71 에 복사해 부르면 `CustomForm` 창이 열리고(1초마다 글이 바뀜) 닫은 뒤 `MessageBox` 도 열린다 → 스크립트가 아니라 에듀 탓이다. 검증기가 오류로 막는다(baseline.json `edu_broken_api`) |
 | 2.x 는 스크립트를 월드보다 먼저 불러온다. 파일 맨 바깥에서 되는 것은 이벤트 `subscribe`/`unsubscribe`, `system.run`·`runInterval`·`runTimeout`·`runJob`·`clearRun`·`waitTicks`, 커스텀 컴포넌트 등록뿐이고 `world` 의 나머지는 오류가 난다 → 초기화는 `world.afterEvents.worldLoad` 안에서 | 공식 문서 Scripting V2 Overview 전체 페이지, 2026-12-27 |
@@ -61,9 +61,9 @@
 
 ## TypeScript (7.1.2, 2026-12-27 이 PC 에서 실행해 확인)
 
-- 타입 정의는 npm 의 `@minecraft/server` 2.4.0, `@minecraft/server-ui` 2.0.0 이다. 딸려 오는 것: `@minecraft/common` 1.3.0, `@minecraft/vanilla-data` 1.26.70.
+- 타입 정의는 npm 의 `@minecraft/server` 2.8.0(2026-12-28 에 2.4.0 에서 올림), `@minecraft/server-ui` 2.0.0 이다. 딸려 오는 것: `@minecraft/common` 1.3.0, `@minecraft/vanilla-data` 1.26.70.
 - 이 타입 정의에는 `console` 이 없다 → `tools/types/globals.d.ts` 에 직접 선언했다. `lib` 에 DOM 을 넣지 않아서 `setTimeout` 같은 것은 "Cannot find name" 으로 잡힌다.
-- 2.4.0 타입 정의에서 `world.afterEvents.chatSend`, `Player.runCommandAsync` 는 "Property … does not exist" 오류가 난다. stable 에 없는 API 는 타입 검사로도 걸린다.
+- 2.4.0 과 2.8.0 타입 정의에서 `world.afterEvents.chatSend`, `Player.runCommandAsync` 는 "Property … does not exist" 오류가 난다. stable 에 없는 API 는 타입 검사로도 걸린다.
 - `outDir` 을 원본 폴더와 같게 주면 tsc 가 그 폴더를 통째로 검사 대상에서 빼고 오류 없이 끝난다(통과로 보인다) → 결과를 임시 폴더에 받아 옮기고, `--listFiles` 로 원본이 실제로 검사됐는지 확인한다(tools/tsbuild.py).
 - TypeScript 7 은 `rootDir` 을 추측하지 않고, `types` 기본값이 빈 배열이며, `strict` 가 기본으로 켜져 있다(공식 문서 6.0 release notes). tsconfig.json 에는 모두 직접 적어 두었다.
 - `.ts` 에서 `"./core.js"` 로 불러오면 타입 검사는 `core.ts` 를 찾고, 컴파일 결과에는 `"./core.js"` 가 그대로 남는다.
