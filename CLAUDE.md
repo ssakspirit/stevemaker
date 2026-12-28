@@ -45,6 +45,7 @@ templates/pack/      새 팩 뼈대(__ID__ __NS__ __TITLE__ 등이 채워진다)
 templates/story/     뼈대 위에 겹치는 이야기 견본(sm.py new --story). 게임에서 확인한 것만 넣는다
 tests/               가짜 게임 폴더에서 sm.py 를 실행하는 테스트
 docs/facts.md        실측·확인 기록
+docs/index.html      사용법 안내 페이지(GitHub Pages 가 docs/ 를 내보낸다). 명령·설치 방법이 바뀌면 README 와 함께 고친다
 ```
 
 명령은 `python tools/sm.py --help` 에 있다.
