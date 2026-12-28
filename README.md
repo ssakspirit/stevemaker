@@ -36,7 +36,13 @@ Claude Code(터미널, VS Code, Claude 데스크톱의 Code 탭)에서 실행합
 /plugin install stevemaker@stevemaker
 ```
 
-설치 중 `EPERM: operation not permitted`가 나오면 같은 명령을 다시 실행합니다.
+설치 중 `EPERM: operation not permitted`가 나오면 같은 명령을 두세 번 다시 실행합니다. 그래도 안 되면 터미널에서 저장소를 직접 받아 등록합니다. 이때 받은 폴더는 지우지 말고, 새 버전은 그 폴더에서 `git pull`로 받습니다.
+
+```
+git clone https://github.com/ssakspirit/stevemaker.git stevemaker-plugin
+claude plugin marketplace add ./stevemaker-plugin
+claude plugin install stevemaker@stevemaker
+```
 
 새 버전은 자동으로 받지 않습니다. 터미널에서 아래처럼 받거나, `/plugin`의 Marketplaces에서 자동 업데이트를 켭니다.
 
