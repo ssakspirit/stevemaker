@@ -1,0 +1,141 @@
+// 그림 카드 창: ActionFormData 의 본문을 물음으로, 단추를 그림 카드로 그린다(한 줄, 4장까지). 카드 전체가 단추다.
+{
+  "namespace": "__NS___pick",
+
+  "window": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      {
+        "box": {
+          "type": "image",
+          "texture": "textures/ui/dialog_background_opaque",
+          "size": [308, 142],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 2,
+          "controls": [
+            {
+              "question": {
+                "type": "label",
+                "text": "#form_text",
+                "color": [0.15, 0.15, 0.15],
+                "size": ["100% - 44px", 22],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [10, 10],
+                "layer": 3,
+                "bindings": [
+                  {
+                    "binding_name": "#form_text",
+                    "binding_type": "global"
+                  }
+                ]
+              }
+            },
+            {
+              "close@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.menu_exit",
+                "$button_text": "X",
+                "size": [18, 18],
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "offset": [-6, 6],
+                "layer": 3
+              }
+            },
+            {
+              "row@__NS___pick.row": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "row": {
+    "type": "stack_panel",
+    "orientation": "horizontal",
+    "size": ["100%c", 96],
+    "anchor_from": "bottom_middle",
+    "anchor_to": "bottom_middle",
+    "offset": [0, -8],
+    "layer": 3,
+    "factory": {
+      "name": "buttons",
+      "control_ids": {
+        "button": "@__NS___pick.card"
+      }
+    },
+    "collection_name": "form_buttons",
+    "bindings": [
+      {
+        "binding_name": "#form_button_contents",
+        "binding_name_override": "#collection_length"
+      }
+    ]
+  },
+
+  "card": {
+    "type": "panel",
+    "size": [74, 96],
+    "controls": [
+      {
+        "press@common_buttons.light_text_button": {
+          "$pressed_button_name": "button.form_button_click",
+          "size": [70, 96],
+          "bindings": [
+            {
+              "binding_type": "collection_details",
+              "binding_collection_name": "form_buttons"
+            }
+          ]
+        }
+      },
+      {
+        "picture": {
+          "type": "image",
+          "size": [56, 56],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [0, 7],
+          "layer": 6,
+          "bindings": [
+            {
+              "binding_name": "#form_button_texture",
+              "binding_name_override": "#texture",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_name": "#form_button_texture_file_system",
+              "binding_name_override": "#texture_file_system",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            }
+          ]
+        }
+      },
+      {
+        "name": {
+          "type": "label",
+          "text": "#form_button_text",
+          "color": [0.15, 0.15, 0.15],
+          "text_alignment": "center",
+          "size": ["100% - 8px", "default"],
+          "anchor_from": "bottom_middle",
+          "anchor_to": "bottom_middle",
+          "offset": [0, -9],
+          "layer": 6,
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

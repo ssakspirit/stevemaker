@@ -1,9 +1,9 @@
 # 이야기가 있는 월드: 대화창·목표·길 안내·연출
 
-NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메뉴, 여러 결과 비교, 배경 소리, 낱말 모으기, 학급 공동 목표, 모둠별 건축, 칸을 눌러 푸는 문제판, 모둠끼리 겨루는 퀴즈, 예시로 로봇을 가르치는 AI 활동, 블록을 쌓아 조건에 맞는 모양을 만드는 활동을 만들 때 읽는다. 모두 에듀 1.26.34, 실험 기능 없이 게임에서 확인한 방식이다. 돌아가는 견본이 `${CLAUDE_PLUGIN_ROOT}/templates/story` 에 있다. 새로 지어내지 말고 견본에서 출발한다.
+NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메뉴, 여러 결과 비교, 배경 소리, 낱말 모으기, 학급 공동 목표, 모둠별 건축, 칸을 눌러 푸는 문제판, 모둠끼리 겨루는 퀴즈, 예시로 로봇을 가르치는 AI 활동, 블록을 쌓아 조건에 맞는 모양을 만드는 활동, 그림 카드로 고르는 창을 만들 때 읽는다. 모두 에듀 1.26.34, 실험 기능 없이 게임에서 확인한 방식이다. 돌아가는 견본이 `${CLAUDE_PLUGIN_ROOT}/templates/story` 에 있다. 새로 지어내지 말고 견본에서 출발한다.
 
-- **새 팩**: `sm.py new <id> --title "제목" --ns <이름공간> --story`. 섬 퀴즈, 갯벌 이야기, 낱말 벽, 모둠 문제판, 빈 틀 채우기, 모둠 대결, 로봇 가르치기, 모둠 터가 든 채로 만들어진다. 대사와 단계를 이번 수업 내용으로 바꾸고, 쓰지 않는 부분은 지운다(갯벌: `tidal.ts`·`keeper` 파일, 모둠 터: `plots.ts`·`post` 파일, 문제판: `boards.ts`·`problems.ts`·`rim`·`bar` 파일, 대결: `match.ts`·`quiz.ts`, 로봇 가르치기: `train.ts`·`things.ts`·`card` 파일, 빈 틀 채우기: `cubes.ts`·`shapes.ts`·`digit` 파일, 낱말: `words.ts`·`wall` 파일, 그리고 `quest.ts`·`teacher.ts`·`signs.ts` 에서 그것을 부르는 곳). 함께 쓰는 것은 쓰는 곳이 하나도 없을 때만 지운다: `teams.ts`(터·문제판·대결·로봇 가르치기·빈 틀), `land.ts`(그 다섯과 갯벌), `fund.ts`(터·문제판·빈 틀·낱말), `popup.ts`(문제판·대결·로봇 가르치기·빈 틀), `press.ts`(로봇 가르치기·빈 틀), `robot` 파일(문제판·로봇 가르치기·빈 틀), `label` 파일(대결·로봇 가르치기·빈 틀). 로봇 가르치기나 빈 틀만 남기려면 `boards.ts` 의 `ROBOT` 과 `plots.ts` 의 `isTeacher`·`refuse` 를 옮겨 온다. 남은 곳은 타입 검사가 알려 준다. 세우지 않은 NPC·벽·터는 목표에서 저절로 빠진다.
-- **있던 팩**: 아래 표에서 필요한 파일만 옮기고 파일 이름과 내용의 `__NS__` 를 그 팩의 이름공간으로, `__TITLE__` 을 제목으로 바꾼다. `ui/`, `materials/entity.material`, `scripts/core.ts` 가 이미 있으면 덮어쓰지 말고 합친다. 스크립트 견본은 `core.ts` 의 `asPlayer` 와 `ev.initiator` 를 쓴다(`templates/pack` 의 것). 교사 메뉴를 옮기면 매니페스트 `dependencies` 에 `@minecraft/server-ui` 2.0.0 도 넣는다.
+- **새 팩**: `sm.py new <id> --title "제목" --ns <이름공간> --story`. 섬 퀴즈, 갯벌 이야기, 낱말 벽, 모둠 문제판, 빈 틀 채우기, 모둠 대결, 로봇 가르치기, 모둠 터가 든 채로 만들어진다. 대사와 단계를 이번 수업 내용으로 바꾸고, 쓰지 않는 부분은 지운다(갯벌: `tidal.ts`·`keeper` 파일, 모둠 터: `plots.ts`·`post` 파일, 문제판: `boards.ts`·`problems.ts`·`rim`·`bar` 파일, 대결: `match.ts`·`quiz.ts`, 로봇 가르치기: `train.ts`·`things.ts`·`card` 파일, 빈 틀 채우기: `cubes.ts`·`shapes.ts`·`digit` 파일, 낱말: `words.ts`·`wall` 파일, 그림 카드 창: `pick.ts`·RP `ui/server_form.json`·`ui/<ns>_pick.json` 과 `_ui_defs.json`·`main.ts` 에서 그것을 적은 줄, 그리고 `quest.ts`·`teacher.ts`·`signs.ts` 에서 그것을 부르는 곳). 함께 쓰는 것은 쓰는 곳이 하나도 없을 때만 지운다: `teams.ts`(터·문제판·대결·로봇 가르치기·빈 틀), `land.ts`(그 다섯과 갯벌), `fund.ts`(터·문제판·빈 틀·낱말), `popup.ts`(문제판·대결·로봇 가르치기·빈 틀), `press.ts`(로봇 가르치기·빈 틀), `robot` 파일(문제판·로봇 가르치기·빈 틀), `label` 파일(대결·로봇 가르치기·빈 틀). 로봇 가르치기나 빈 틀만 남기려면 `boards.ts` 의 `ROBOT` 과 `plots.ts` 의 `isTeacher`·`refuse` 를 옮겨 온다. 남은 곳은 타입 검사가 알려 준다. 세우지 않은 NPC·벽·터는 목표에서 저절로 빠진다.
+- **있던 팩**: 아래 표에서 필요한 파일만 옮기고 파일 이름과 내용의 `__NS__` 를 그 팩의 이름공간으로, `__TITLE__` 을 제목으로 바꾼다. `ui/`, `materials/entity.material`, `scripts/core.ts` 가 이미 있으면 덮어쓰지 말고 합친다. 스크립트 견본은 `core.ts` 의 `asPlayer` 와 `ev.initiator` 를 쓴다(`templates/pack` 의 것). 교사 메뉴나 그림 카드 창을 옮기면 매니페스트 `dependencies` 에 `@minecraft/server-ui` 2.0.0 도 넣는다.
 
 ## 무엇이 어디에 있나
 
@@ -32,6 +32,7 @@ NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메
 | 화면 오른쪽 점수판 | `match.ts` 의 `showScores`·`hideScores`(원래 있던 점수판을 되돌린다) |
 | 허공에 떠 있는 글자 | `match.ts` 의 `addLabel`, BP `entities/label.json`(이름이 늘 보이는 엔티티) · RP `entity/label.entity.json` 과 빈 모형 |
 | 화면 오른쪽 위에서 들어오는 두 줄 알림 | `popup.ts` · RP `ui/__NS___popup.json` `_ui_defs.json` `hud_screen.json`, `textures/ui/__NS___star.png` |
+| 그림 카드 네 장 가운데 하나를 고르는 창(단추 창의 모양 바꾸기) | `pick.ts` 의 `pick` · RP `ui/server_form.json` `ui/__NS___pick.json` `_ui_defs.json` |
 | 화면 위 학급 점수 막대 | `boards.ts` 의 `showBar`, BP `entities/bar.json`(`minecraft:boss`) |
 | 모둠 나누기 / 땅을 빌려 쓰고 되돌리기 | `teams.ts` / `land.ts` |
 | 남의 모둠 것을 누르지 못하게, 모둠이 없으면 넣어 주기 | `plots.ts` 의 `refuse` |
@@ -62,6 +63,7 @@ NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메
 | `wall` | 낱말 벽을 다섯 칸 앞에 세운다 |
 | `sign jeju` | 표지판 하나를 서 있는 자리로 옮긴다 |
 | `teacher` | 교사 메뉴: 학생 현황, 부르기, 길 찍기, 학급 점수와 모둠 터, 모둠 문제판(만들기, 모둠별 틀린 횟수, 넘겨 주기), 빈 틀 채우기(문제판과 같은 메뉴), 모둠 대결(만들기, 시작, 설명 건너뛰기, 지금 점수로 끝내기, 지난 결과), 로봇 가르치기(작업장 만들기, 모둠별 시도와 가르친 예시, 처음부터 다시), 배경 소리 |
+| `pick` | 그림 카드 창 견본을 연다(사과 고르기). 고른 것을 채팅으로 알려 준다 |
 | `reset` / `remove` | 내 진행 지우기 / 세운 것을 모두 치우고 모형 자리의 땅을 되돌리기(모둠 터와 문제판, 쌓기틀, 대결장, 로봇 작업장은 작품과 기록이 있으므로 교사 메뉴에서 따로 치운다) |
 
 퀴즈는 오답마다 다른 장면을 두고 **왜 아닌지**를 알려 준 뒤 다시 풀게 한다. "틀렸습니다" 하나로 묶지 않는다. 교과 내용은 사용자에게 검토를 부탁한다.
@@ -104,6 +106,8 @@ NPC 대화, 퀴즈, 단계 진행, 길 안내, 주목 효과, 컷신, 교사 메
 - **같은 엔티티를 여러 활동이 쓰면 태그로 가려 지운다.** 로봇과 떠 있는 글자를 종류로만 찾아 지우면 다른 활동의 것까지 사라진다. 세울 때 태그를 붙이고 자기 것만 지운다.
 - **눌러야 하는 것은 엔티티와 그 아래 바닥을 모두 받는다.** `train.ts` 는 `playerInteractWithEntity`, `entityHitEntity`, `playerInteractWithBlock`, `entityHitBlock` 을 함께 받고, 8틱 안에 다시 온 것은 버린다. 터치 화면에도 누르는 단추가 나오도록 카드에 `minecraft:interact` 의 `interact_text` 를 둔다(터치로 따로 재 보지는 않았다).
 - **구석 알림은 타이틀 앞의 `~!` 표시로 가려낸다.** `ui/hud_screen.json` 을 합칠 때 `root_panel`, `hud_title_text/title_frame`, `hud_title_text/subtitle_frame` 을 모두 넣는다. 하나라도 빠지면 가운데에도 `~!` 가 보인다. 뜬 지 3초 안에 다른 타이틀을 보내면 알림이 밀려난다.
+- **그림 카드 창은 단추 창(`ActionFormData`)의 제목 앞 `~c` 표시로 가려낸다.** 스크립트는 `pick.ts` 의 `pick` 만 부르면 된다. 제목은 보이지 않으니 물음은 본문에 적고, 카드는 한 줄에 4장까지다(더 많으면 창 크기와 카드 크기를 `ui/<ns>_pick.json` 에서 함께 고친다). 그림은 리소스 팩 안의 경로를 확장자 없이 적는다. `ui/server_form.json` 은 그 월드의 모든 단추 창이 지나는 길을 바꾸므로(표시가 없으면 원래 모양), 같은 파일을 고치는 팩을 둘 넣지 않는다. 에듀 1.26.34 와 베드락 1.26.71 에서 확인했다.
+- **창 모양을 바꾸려고 DDUI(`CustomForm`·`MessageBox`)를 쓰지 않는다.** 에듀에서는 창이 뜨지 않는다(검증기가 막는다). 모양은 위처럼 `ui/` 로 바꾼다.
 - **낱말 벽의 글자는 그림에 그려져 있다.** 낱말을 바꾸면 `words.ts` 와 대사뿐 아니라 `textures/entity/<ns>_wall0~3.png` 도 다시 그린다(1024×512, 앞면은 (32,32)부터 352×208). 글꼴은 나눔스퀘어처럼 자유롭게 쓸 수 있는 것을 쓴다.
 - **모형의 그림을 학생마다 다르게 보이려면** 엔티티에 `client_sync` 인 정수 속성을 두고, 렌더 컨트롤러의 그림 배열을 그 속성으로 고른 뒤 `setPropertyOverrideForEntity` 로 값을 준다.
 - 대화창 배경이 어두우므로 이 창에서는 밝은 글자색을 쓴다. 검증기의 색 경고와 SKILL.md 의 색 규칙은 게임 기본 창(밝은 배경) 기준이다.

@@ -1,6 +1,7 @@
 // __TITLE__ — 스크립트 진입점. 고친 뒤 sm.py build 를 하면 게임이 읽는 main.js 가 된다.
 // 게임 안 확인: /scriptevent __NS__:diag  (또는 /function __NS__/info)
 import { BUILD, NS, command, lastError, reply } from "./core.js";
+import "./pick.js";
 import "./quest.js";
 import "./teacher.js";
 

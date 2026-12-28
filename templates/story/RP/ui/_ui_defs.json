@@ -1,5 +1,6 @@
 {
   "ui_defs": [
-    "ui/__NS___popup.json"
+    "ui/__NS___popup.json",
+    "ui/__NS___pick.json"
   ]
 }
