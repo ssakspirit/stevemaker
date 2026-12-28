@@ -97,6 +97,16 @@ manifest.json의 `dependencies` 버전을 정할 때 반드시 아래 절차를 
   디버깅 수단이다).
 - `@minecraft/server-admin`, `@minecraft/server-gametest` 등은 stable 채널이 아예 없을
   가능성이 높은 모듈이다 (베타 전용).
+- **문서에서 stable 이고 모듈이 불러와져도 에듀에서 안 되는 것이 있다.** `@minecraft/server-ui`
+  2.1.0 의 DDUI(`CustomForm`, `MessageBox`)는 에듀 1.26.34 에서 클래스는 있지만 창이 뜨지 않고
+  `show()` 가 끝나지 않는다(오류도 없다. 베드락 1.26.71 에서는 뜬다. 2026-12-28 실측).
+  에듀에서는 `ActionFormData`·`ModalFormData`·`MessageFormData` 를 쓴다. 화면에 무엇을 띄우는
+  API 는 "불러와진다"에서 멈추지 말고 실제로 보이는지까지 실측한다.
+- 게임은 매니페스트에 적은 모듈 버전을 같은 주 버전에서 자기가 가진 가장 높은 것으로 올려서
+  불러온다(에듀 1.26.34: `server` 2.8.0, `server-ui` 2.1.0). 적은 버전보다 새 API 가 있다고 해서
+  그 버전이 "지원 대상"이라는 뜻은 아니다. 어디까지 올라갔는지는 콘텐츠 로그의
+  `promoted [@minecraft/server] from [2.4.0] to [2.8.0]` 줄로 안다
+  (`LocalState/logs/ContentLog*.txt`, `options.txt` 의 `content_log_file:1`).
 
 ## 사용할 도구
 

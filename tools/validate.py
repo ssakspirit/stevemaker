@@ -412,6 +412,9 @@ def check_scripts(bp, manifest, rep):
         for rule in BASELINE["beta_only_api"]:
             if rule["pattern"] in code:
                 rep.error(where, f"{rule['pattern']} — 베타 전용 API. {rule['이유']}")
+        for rule in BASELINE.get("edu_broken_api", []):
+            if rule["pattern"] in code:
+                rep.error(where, f"{rule['pattern']} — 에듀에서 동작하지 않는다. {rule['이유']}")
         if server_major >= 2:
             for rule in BASELINE.get("removed_in_v2", []):
                 if rule["pattern"] in code:

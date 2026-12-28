@@ -12,6 +12,9 @@
 | `playerBreakBlock` 은 before·after 모두 stable | 공식 문서, 2026-07-15 |
 | `@minecraft/server` 1.19.0 이 에듀 1.26.34 에서 불러와진다 | 빛누리 BP 실측, 2026-12-20 |
 | `@minecraft/server` 2.4.0 과 `@minecraft/server-ui` 2.0.0 이 에듀 1.26.34 에서 실험 기능 없이 불러와진다 → **기준선** | Village Square 월드(CrackedCubes 제작 에듀 월드 템플릿) 실측, 2026-12-27. 매니페스트가 두 모듈을 요구하고 level.dat 에 실험 기능 사용 기록이 없으며, 시작 버튼·주민 대화·컷신이 동작했다 |
+| `@minecraft/server` 2.8.0 과 `@minecraft/server-ui` 2.1.0 을 요구한 팩이 에듀 1.26.34 에서 실험 기능 없이 불러와진다. `CustomForm`·`MessageBox`·`ObservableNumber`·`ObservableString`·`ObservableBoolean`·`DataDrivenScreenClosedReason` 이 있다 | 에듀 1.26.34 실측, 2026-12-28. 버전 조합만 다른 시험 팩 4개(server 2.4.0·2.8.0 × server-ui 2.0.0·2.1.0)가 모두 불러와져 채팅과 콘텐츠 로그에 `typeof` 를 찍었다. 기준선은 아직 올리지 않았다 |
+| 게임은 매니페스트에 적은 모듈 버전을 같은 주 버전에서 자기가 가진 가장 높은 것으로 올려서 불러온다. 에듀 1.26.34 는 2.x 를 `server` 2.8.0·`server-ui` 2.1.0 으로, 1.x 를 1.19.0·1.3.0 으로 올린다 → 적은 버전은 "이 이상이 있어야 한다"는 뜻이고 쓸 수 있는 API 를 좁히지 않는다. `server-ui` 2.0.0 을 적은 팩에도 `CustomForm` 이 있다 | 콘텐츠 로그의 `promoted [@minecraft/server] from [2.4.0] to [2.8.0]`, 2026-12-28. 시험 팩을 붙이기 전(2026-12-27)에도 smtest BP 혼자 같은 줄이 찍혔으므로 다른 팩 때문에 올라간 것이 아니다 |
+| `CustomForm.show()` 는 에듀 1.26.34 에서 창을 띄우지 못했다. 다른 화면이 없을 때 부르면 창이 보이지 않고 약속(Promise)이 끝나지 않는다(오류도 없어서 `await` 뒤의 코드가 돌지 않는다). 채팅창이 열려 있으면 `CustomForm`·`MessageBox` 모두 `UserBusy` 가 돌아온다 → 에듀에서는 DDUI 대신 `ActionFormData`·`ModalFormData`·`MessageFormData` 를 쓴다 | 에듀 1.26.34 실측, 2026-12-28. 웅크리기로 불러 봄(시험 팩 `smuid BP`, 공식 문서 예제와 같은 꼴). `ui/` 를 고친 smtest RP 가 붙은 월드와, 다른 팩이 하나도 없는 월드에서 결과가 같았다. 뒤쪽 월드에서는 9초 동안 응답이 없었고 `isShowing` 확인 뒤 `form.close()` 를 부르자 `ServerClosed` 로 약속이 끝났으며, 바로 이어 부른 `ActionFormData` 는 열려서 단추가 눌렸다. 창이 안 보이는 동안에도 `form.isShowing()` 은 `true` 였으므로 이것으로 가려낼 수 없다. 같은 팩을 베드락 1.26.71 에 복사해 부르면 `CustomForm` 창이 열리고(1초마다 글이 바뀜) 닫은 뒤 `MessageBox` 도 열린다 → 스크립트가 아니라 에듀 탓이다. 검증기가 오류로 막는다(baseline.json `edu_broken_api`) |
 | 2.x 는 스크립트를 월드보다 먼저 불러온다. 파일 맨 바깥에서 되는 것은 이벤트 `subscribe`/`unsubscribe`, `system.run`·`runInterval`·`runTimeout`·`runJob`·`clearRun`·`waitTicks`, 커스텀 컴포넌트 등록뿐이고 `world` 의 나머지는 오류가 난다 → 초기화는 `world.afterEvents.worldLoad` 안에서 | 공식 문서 Scripting V2 Overview 전체 페이지, 2026-12-27 |
 | 2.0.0 에서 없어지거나 바뀐 것: `runCommandAsync` 삭제, `worldInitialize` → `world.afterEvents.worldLoad`·`system.beforeEvents.startup`, `isValid()` 함수 → `isValid` 속성, `applyKnockback` 인자 변경. 1.x 를 선언한 팩은 예전 방식 그대로 돈다 | 공식 문서 Scripting V2 Overview·changelog, 2026-12-27 |
 | 스크립트끼리 불러올 때 `import … from "./utils"` 처럼 확장자 `.js` 를 빼도 된다 | Village Square 실측(스크립트 30개가 모두 이렇게 쓴다), 에듀 1.26.34, 2026-12-27 |
@@ -133,6 +136,9 @@
 - 개발 팩과 월드 안 사본의 버전이 다를 때 게임이 어느 쪽을 쓰는지.
 - 베드락이 월드를 열고 있을 때도 `db/` 의 파일이 잠기는지. 확인할 때까지 베드락 월드에서는 게임이 켜져 있으면 사용자에게 월드를 닫았는지 묻는다.
 - Village Square 가 쓰는 개별 기능 가운데 직접 써 보지 않은 것(커스텀 명령 `customCommandRegistry`)이 에듀에서 되는지. 모듈이 불러와지는 것까지만 확인했다.
-- `@minecraft/server` 2.5.0 이상과 `@minecraft/server-ui` 2.1.0 이상의 에듀 지원 여부.
+- `MessageBox` 를 에듀에서 빈 화면에 따로 띄우면 어떻게 되는지. 채팅창이 열려 있을 때 `UserBusy` 가 오는 것만 보았다. `CustomForm` 과 같은 DDUI 창이라 안 뜰 것으로 짐작한다.
+- 1.26.34 보다 높은 에듀에서 DDUI 창이 뜨는지. 에듀가 올라가면 다시 잰다.
+- 에듀 1.26.34 가 가진 것보다 높은 버전(`@minecraft/server` 2.9.0, `@minecraft/server-ui` 2.2.0)을 적으면 어떻게 되는지. 올려 주는 곳이 2.8.0·2.1.0 이라 없을 것으로 짐작한다.
+- 1.26.34 보다 낮은 에듀가 2.x 모듈을 어디까지 가졌는지. 기준선을 올리면 그 버전에서는 팩이 불러와지지 않을 수 있다.
 - `/function` 으로 부른 `scriptevent` 의 `sourceEntity` 가 그 플레이어로 오는지(아니면 답이 모두에게 간다).
 - 베드락에서 에듀 전용 기능(`/ability`, `/codebuilder`, 에이전트, 허용·거부·경계 블록 등)이 어떻게 되는지. 검증기는 베드락 공식 명령 목록에 없는 명령을 "참고"로만 알린다.

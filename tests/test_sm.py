@@ -162,6 +162,8 @@ class GameFolder(unittest.TestCase):
         self.assertIn("TS2322", self.sm("build", "sea", ok=False))
         ts.write_text(good + "\nworld.afterEvents.chatSend;\n", encoding="utf-8")
         self.assertIn("chatSend", self.sm("build", "sea", ok=False))
+        ts.write_text(good + "\nexport const CustomForm = 1;\n", encoding="utf-8")  # 에듀에서 창이 뜨지 않는 DDUI
+        self.assertIn("에듀에서 동작하지 않는다", self.sm("build", "sea", ok=False))
         self.assertEqual(js.read_bytes(), before)
         ts.write_text(good + "\nexport const depth: number = 7;\n", encoding="utf-8")
         self.assertIn("반영되지 않은", self.sm("check", "sea"))

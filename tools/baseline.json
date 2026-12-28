@@ -26,6 +26,12 @@
     { "pattern": ".isValid()", "이유": "2.0.0 에서 함수가 속성으로 바뀜(공식 changelog). 대안: 괄호 없이 .isValid" }
   ],
 
+  "edu_broken_api_설명": "모듈은 불러와지지만 에듀에서 동작하지 않는 API. 에듀가 기준선이므로 어느 에디션의 팩이든 검사한다.",
+  "edu_broken_api": [
+    { "pattern": "CustomForm", "이유": "DDUI 창이 에듀 1.26.34 에서 뜨지 않고 show() 가 끝나지 않는다(실측 2026-12-28. 베드락 1.26.71 에서는 뜬다). 대안: ActionFormData·ModalFormData" },
+    { "pattern": "MessageBox", "이유": "CustomForm 과 같은 DDUI 창이다(에듀에서 빈 화면에 따로 띄워 보지는 않았다). 대안: MessageFormData" }
+  ],
+
   "dialogue_banned_colors": ["a", "b", "d", "e", "f", "6", "7"],
   "dialogue_max_buttons": 6,
 

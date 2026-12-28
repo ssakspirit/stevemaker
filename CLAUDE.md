@@ -40,7 +40,7 @@ tools/game.py        게임 폴더에서 에디션·팩·월드 찾기(읽기만
 tools/validate.py    검증기
 tools/tsbuild.py     TypeScript 타입 검사, .ts 옆에 .js 만들기
 tools/types/         게임이 주는 전역(console) 선언. DOM·Node 타입은 넣지 않는다
-tools/baseline.json  기준선: 스크립트 모듈 버전, 베타 전용 API, 대화창 금지 색, 베드락 명령 목록
+tools/baseline.json  기준선: 스크립트 모듈 버전, 베타 전용 API, 에듀에서 안 되는 API, 대화창 금지 색, 베드락 명령 목록
 templates/pack/      새 팩 뼈대(__ID__ __NS__ __TITLE__ 등이 채워진다)
 templates/story/     뼈대 위에 겹치는 이야기 견본(sm.py new --story). 게임에서 확인한 것만 넣는다
 tests/               가짜 게임 폴더에서 sm.py 를 실행하는 테스트
